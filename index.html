@@ -746,39 +746,42 @@ html, body {
       }
     }
 
-    // 领口与侧边条纹
+    // 领口与左右两侧（x=256 与 x=768 才是球衣真正的左右侧边！）
     ctx.fillStyle = player.colors.jerseyTrim;
-    ctx.fillRect(0, 0, 1024, 28);
+    ctx.fillRect(0, 0, 1024, 26);
     ctx.fillRect(0, 488, 1024, 24);
-    ctx.fillRect(0, 0, 26, 512);
-    ctx.fillRect(500, 0, 24, 512);
-    ctx.fillRect(998, 0, 26, 512);
+    ctx.fillRect(244, 0, 24, 512);
+    ctx.fillRect(756, 0, 24, 512);
 
-    // CylinderGeometry UV: u=0.5 对应 +Z 正面，u=0/1 对应 -Z 背面
-    // 正面胸前（x 居中在 512 还是 256？Three.js CylinderGeometry u=0.5 在 +Z 正面！）
-    // 验证：CylinderGeometry theta=0 在 +Z，u = theta/(2PI)，因此正面中心在 u=0/1 边界！
-    // 为了完全清晰，我们旋转躯干 mesh.rotation.y = Math.PI，让 u=0.5 (x=512) 精确朝向 +Z 正面，u=0/1 朝向背面！
-    // 正面 (x=512): 队名 + 号码
+    // 胸前经典 V 领描边
+    ctx.strokeStyle = player.colors.jerseyTrim;
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.moveTo(430, 10);
+    ctx.lineTo(512, 82);
+    ctx.lineTo(594, 10);
+    ctx.stroke();
+
+    // 正面 (x=512): 队名 + 号码（绝不被侧条遮挡）
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = player.colors.jerseyText;
     ctx.strokeStyle = player.colors.jerseyTrim;
     ctx.lineWidth = 6;
-    ctx.font = '900 48px Impact, Arial Black, sans-serif';
-    ctx.fillText(player.team, 512, 138);
+    ctx.font = '900 50px Impact, Arial Black, sans-serif';
+    ctx.fillText(player.team, 512, 152);
 
-    ctx.font = '900 175px Impact, Arial Black, sans-serif';
-    ctx.strokeText(player.number, 512, 295);
-    ctx.fillText(player.number, 512, 295);
+    ctx.font = '900 178px Impact, Arial Black, sans-serif';
+    ctx.strokeText(player.number, 512, 310);
+    ctx.fillText(player.number, 512, 310);
 
-    // 背面 (x=0 和 x=1024 接缝，改用 rotation.y = Math.PI/2 反而更复杂；直接画在 x=0/1024 两半即可无缝对齐！)
-    // 更好方式：让背面中心在 x=0/1024（无缝循环），分别在 x=0 和 x=1024 绘制
+    // 背面 (x=0 和 x=1024 循环接缝处)
     for (const bx of [0, 1024]) {
       ctx.font = '900 50px Impact, Arial Black, sans-serif';
-      ctx.fillText(player.lastName, bx, 128);
+      ctx.fillText(player.lastName, bx, 138);
       ctx.font = '900 185px Impact, Arial Black, sans-serif';
-      ctx.strokeText(player.number, bx, 295);
-      ctx.fillText(player.number, bx, 295);
+      ctx.strokeText(player.number, bx, 305);
+      ctx.fillText(player.number, bx, 305);
     }
 
     const tex = new THREE.CanvasTexture(cv);
@@ -989,16 +992,16 @@ html, body {
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.renderer.outputEncoding = THREE.sRGBEncoding;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.12;
+      this.renderer.toneMappingExposure = 0.96;
 
       this.container.innerHTML = '';
       this.container.appendChild(this.renderer.domElement);
 
       // 体育馆专业三点布光（暖主光 + 冷轮廓光 + 地面补光）
-      const hemi = new THREE.HemisphereLight('#dbeafe', '#4a3525', 0.72);
+      const hemi = new THREE.HemisphereLight('#cbd5e1', '#3b2616', 0.58);
       this.scene.add(hemi);
 
-      const keyLight = new THREE.DirectionalLight('#fff7ed', 1.35);
+      const keyLight = new THREE.DirectionalLight('#fff7ed', 1.15);
       keyLight.position.set(3.2, 6.8, 4.2);
       keyLight.castShadow = true;
       keyLight.shadow.mapSize.set(1024, 1024);
@@ -1195,11 +1198,19 @@ html, body {
       chest.rotation.y = Math.PI; // 正面朝向 +Z
       torso.add(chest);
 
-      // 斜方肌与肩部过渡
-      const traps = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.175 * b.shoulderWidth, 20, 16), skinMat), 'torso');
-      traps.scale.set(1.08, 0.42, 0.62 * b.chestDepth);
-      traps.position.y = torsoH;
+      // 斜方肌与球衣双肩带（让球衣看起来像真实无袖篮球背心而非抹胸！）
+      const traps = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.165 * b.shoulderWidth, 20, 16), skinMat), 'torso');
+      traps.scale.set(1.04, 0.36, 0.62 * b.chestDepth);
+      traps.position.y = torsoH - 0.01;
       torso.add(traps);
+
+      const strapMat = new THREE.MeshStandardMaterial({ color: col.jerseyMain, roughness: 0.72 });
+      for (const side of [-1, 1]) {
+        const strap = tagMesh(new THREE.Mesh(new THREE.BoxGeometry(0.088 * b.shoulderWidth, 0.09, 0.23 * b.chestDepth), strapMat), 'torso');
+        strap.position.set(side * 0.145 * b.shoulderWidth, torsoH + 0.012, 0);
+        strap.rotation.z = side * -0.14;
+        torso.add(strap);
+      }
 
       // 颈部
       const neck = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.074, 0.12, 16), skinMat), 'head');
