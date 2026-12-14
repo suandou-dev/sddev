@@ -1681,23 +1681,24 @@ html, body {
 
       const b = player.build;
       const col = player.colors;
+      const srgb = (hex) => new THREE.Color(hex).convertSRGBToLinear();
 
       const skinMat = new THREE.MeshStandardMaterial({
-        color: col.skin,
+        color: srgb(col.skin),
         bumpMap: this.skinBumpTex,
-        bumpScale: 0.0022,
-        roughness: 0.46,
-        metalness: 0.03
+        bumpScale: 0.0018,
+        roughness: 0.48,
+        metalness: 0.02
       });
-      const hairMat = new THREE.MeshStandardMaterial({ color: col.hair, roughness: 0.88 });
-      const beardMat = new THREE.MeshStandardMaterial({ color: col.beard, roughness: 0.92 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: srgb(col.hair), roughness: 0.88 });
+      const beardMat = new THREE.MeshStandardMaterial({ color: srgb(col.beard), roughness: 0.92 });
       const jerseyMat = new THREE.MeshStandardMaterial({ map: createJerseyTexture(player), roughness: 0.72, metalness: 0.03 });
-      const jerseySolidMat = new THREE.MeshStandardMaterial({ color: col.jerseyMain, roughness: 0.72 });
-      const shortsMat = new THREE.MeshStandardMaterial({ color: col.shortsMain, roughness: 0.74 });
-      const trimMat = new THREE.MeshStandardMaterial({ color: col.shortsTrim, roughness: 0.65 });
-      const shoeMat = new THREE.MeshStandardMaterial({ color: col.shoeMain, roughness: 0.42, metalness: 0.08 });
-      const shoeAccentMat = new THREE.MeshStandardMaterial({ color: col.shoeAccent, roughness: 0.36, metalness: 0.12 });
-      const sockMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.82 });
+      const jerseySolidMat = new THREE.MeshStandardMaterial({ color: srgb(col.jerseyMain), roughness: 0.72 });
+      const shortsMat = new THREE.MeshStandardMaterial({ color: srgb(col.shortsMain), roughness: 0.74 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: srgb(col.shortsTrim), roughness: 0.65 });
+      const shoeMat = new THREE.MeshStandardMaterial({ color: srgb(col.shoeMain), roughness: 0.42, metalness: 0.08 });
+      const shoeAccentMat = new THREE.MeshStandardMaterial({ color: srgb(col.shoeAccent), roughness: 0.36, metalness: 0.12 });
+      const sockMat = new THREE.MeshStandardMaterial({ color: srgb('#f1f5f9'), roughness: 0.82 });
 
       const tagMesh = (mesh, zone) => {
         mesh.castShadow = true;
@@ -1803,7 +1804,7 @@ html, body {
       if (col.headband) {
         const band = new THREE.Mesh(
           new THREE.TorusGeometry(0.119, 0.016, 12, 32),
-          new THREE.MeshStandardMaterial({ color: col.headband, roughness: 0.85 })
+          new THREE.MeshStandardMaterial({ color: srgb(col.headband), roughness: 0.85 })
         );
         band.rotation.x = Math.PI / 2 - 0.12;
         band.position.set(0, 0.184, 0.004);
@@ -1838,7 +1839,7 @@ html, body {
       const buildArm = (side) => {
         const zone = side < 0 ? 'armL' : 'armR';
         const sleeveColor = side < 0 ? col.sleeveL : col.sleeveR;
-        const armMat = sleeveColor ? new THREE.MeshStandardMaterial({ color: sleeveColor, roughness: 0.78 }) : skinMat;
+        const armMat = sleeveColor ? new THREE.MeshStandardMaterial({ color: srgb(sleeveColor), roughness: 0.78 }) : skinMat;
 
         const shoulder = new THREE.Group();
         shoulder.position.set(side * (0.194 * b.shoulderWidth), torsoH - 0.062, 0);
@@ -1920,7 +1921,7 @@ html, body {
         ], 22, 0.94);
         hip.add(tagMesh(new THREE.Mesh(shortsGeo, shortsMat), 'leg'));
 
-        const legMat = col.tights ? new THREE.MeshStandardMaterial({ color: col.tights, roughness: 0.72 }) : skinMat;
+        const legMat = col.tights ? new THREE.MeshStandardMaterial({ color: srgb(col.tights), roughness: 0.72 }) : skinMat;
         const lowerThighGeo = createMuscleLimbGeo([
           [0.054 * b.legThick, -thighLen - 0.010],
           [0.068 * b.legThick, -thighLen * 0.78],
