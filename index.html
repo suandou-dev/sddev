@@ -825,12 +825,14 @@ html, body {
     stopAction(immediate) {
       clearTimeout(this.moveTimer);
       this.activeMove = null;
-      this.actionImg.classList.remove('active');
       if (immediate) {
         this.actionImg.style.transition = 'none';
-        this.actionImg.style.opacity = '0';
+        this.actionImg.classList.remove('active');
+        this.actionImg.style.opacity = '';
         void this.actionImg.offsetWidth;
         this.actionImg.style.transition = '';
+      } else {
+        this.actionImg.classList.remove('active');
       }
       if (this.callbacks.onMoveEnd) this.callbacks.onMoveEnd();
     }
@@ -858,6 +860,7 @@ html, body {
       this.actionImg.style.setProperty('--y1', `${kb[5]}%`);
       this.actionImg.style.setProperty('--dur', `${move.duration}s`);
 
+      this.actionImg.style.opacity = '';
       this.actionImg.classList.remove('active');
       void this.actionImg.offsetWidth;
       this.actionImg.classList.add('active');
