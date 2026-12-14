@@ -1505,24 +1505,25 @@ html, body {
       shoe.add(lace);
     }
 
-    // 缓震厚中底 + 人字纹大底
-    const midsole = tagMesh(new THREE.Mesh(new THREE.BoxGeometry(0.096, 0.026, 0.258), soleMat), 'leg');
-    midsole.position.set(0, -0.058, 0.072);
+    // 缓震厚中底 + 人字纹流线大底（圆润流线椭圆底，告别生硬方板）
+    const midsole = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.064, 20, 12), soleMat), 'leg');
+    midsole.scale.set(0.82, 0.24, 2.04);
+    midsole.position.set(0, -0.056, 0.072);
     shoe.add(midsole);
 
-    const outsole = tagMesh(new THREE.Mesh(new THREE.BoxGeometry(0.100, 0.012, 0.264), accentMat), 'leg');
-    outsole.position.set(0, -0.074, 0.072);
+    const outsole = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.065, 20, 10), accentMat), 'leg');
+    outsole.scale.set(0.84, 0.12, 2.08);
+    outsole.position.set(0, -0.068, 0.072);
     shoe.add(outsole);
 
     return shoe;
   }
 
-  // 仿真五指手掌（支持动态握球/张开压腕姿态）
+  // 仿真五指手掌（isLeft=true 时左手在 +X 侧，大拇指位于内侧 -X；右手在 -X 侧，大拇指位于内侧 +X）
   function buildArticulatedHand(side, skinMat, tagMesh) {
-    const zone = side < 0 ? 'armL' : 'armR';
+    const zone = side > 0 ? 'armL' : 'armR';
     const hand = new THREE.Group();
 
-    // 圆润掌心（椭圆而非生硬方块）
     const palm = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.039, 14, 12), skinMat), zone);
     palm.scale.set(0.92, 1.15, 0.44);
     palm.position.set(0, -0.036, 0.004);
@@ -1649,21 +1650,22 @@ html, body {
     const neck = mkBone('Neck', chest, 0, chestH, 0);                     // 3
     const head = mkBone('Head', neck, 0, neckH, 0);                       // 4
 
-    const clavL = mkBone('ClavicleL', chest, -0.055 * b.shoulderWidth, chestH - 0.045, 0); // 5
-    const shoulderL = mkBone('ShoulderL', clavL, -(shX - 0.055 * b.shoulderWidth), -0.015, 0); // 6
+    // 真实解剖左右侧（人物面朝 +Z 时：解剖左手/左腿在 +X，解剖右手/右腿在 -X，面朝篮筐 -Z 时右手投篮手精准位于屏幕右侧！）
+    const clavL = mkBone('ClavicleL', chest, 0.055 * b.shoulderWidth, chestH - 0.045, 0); // 5
+    const shoulderL = mkBone('ShoulderL', clavL, (shX - 0.055 * b.shoulderWidth), -0.015, 0); // 6
     const elbowL = mkBone('ElbowL', shoulderL, 0, -upperArmLen, 0);       // 7
     const wristL = mkBone('WristL', elbowL, 0, -foreArmLen, 0);           // 8
 
-    const clavR = mkBone('ClavicleR', chest, 0.055 * b.shoulderWidth, chestH - 0.045, 0); // 9
-    const shoulderR = mkBone('ShoulderR', clavR, (shX - 0.055 * b.shoulderWidth), -0.015, 0); // 10
+    const clavR = mkBone('ClavicleR', chest, -0.055 * b.shoulderWidth, chestH - 0.045, 0); // 9
+    const shoulderR = mkBone('ShoulderR', clavR, -(shX - 0.055 * b.shoulderWidth), -0.015, 0); // 10
     const elbowR = mkBone('ElbowR', shoulderR, 0, -upperArmLen, 0);       // 11
     const wristR = mkBone('WristR', elbowR, 0, -foreArmLen, 0);           // 12
 
-    const hipL = mkBone('HipL', hips, -hipX, -0.03, 0);                   // 13
+    const hipL = mkBone('HipL', hips, hipX, -0.03, 0);                    // 13
     const kneeL = mkBone('KneeL', hipL, 0, -thighLen, 0);                 // 14
     const ankleL = mkBone('AnkleL', kneeL, 0, -shinLen, 0);               // 15
 
-    const hipR = mkBone('HipR', hips, hipX, -0.03, 0);                    // 16
+    const hipR = mkBone('HipR', hips, -hipX, -0.03, 0);                   // 16
     const kneeR = mkBone('KneeR', hipR, 0, -thighLen, 0);                 // 17
     const ankleR = mkBone('AnkleR', kneeR, 0, -shinLen, 0);               // 18
 
@@ -1711,18 +1713,19 @@ html, body {
     const jerseyMesh = buildLoftedSkinnedMesh(jerseyRings, 44, jerseyMat, skeleton);
     root.add(tagMesh(jerseyMesh, 'torso'));
 
-    // === 3. 连续蒙皮双臂（三角肌深嵌胸肩无缝衔接 → 二三头肌 → 平滑手肘 → 前臂 → 手腕） ===
+    // === 3. 连续蒙皮双臂（side=+1 为解剖左臂 +X，side=-1 为解剖右臂 -X） ===
     const buildSkinnedArm = (side) => {
-      const zone = side < 0 ? 'armL' : 'armR';
-      const bClav = side < 0 ? 5 : 9;
-      const bSh = side < 0 ? 6 : 10;
-      const bElb = side < 0 ? 7 : 11;
-      const bWri = side < 0 ? 8 : 12;
+      const isLeft = side > 0;
+      const zone = isLeft ? 'armL' : 'armR';
+      const bClav = isLeft ? 5 : 9;
+      const bSh = isLeft ? 6 : 10;
+      const bElb = isLeft ? 7 : 11;
+      const bWri = isLeft ? 8 : 12;
       const ySh = yChest + chestH - 0.060;
       const yElb = ySh - upperArmLen;
       const yWri = yElb - foreArmLen;
       const cx = side * (shX - 0.010);
-      const sleeveColor = side < 0 ? col.sleeveL : col.sleeveR;
+      const sleeveColor = isLeft ? col.sleeveL : col.sleeveR;
       const sleeveMat = sleeveColor ? new THREE.MeshStandardMaterial({
         color: srgb(sleeveColor), roughness: 0.72, metalness: 0.02, skinning: true
       }) : null;
@@ -1752,14 +1755,14 @@ html, body {
         root.add(tagMesh(slvMesh, zone));
       }
 
-      const wristBone = side < 0 ? wristL : wristR;
+      const wristBone = isLeft ? wristL : wristR;
       const hand = buildArticulatedHand(side, skinRigidMat, tagMesh);
       wristBone.add(hand);
       return hand;
     };
 
-    const handL = buildSkinnedArm(-1);
-    const handR = buildSkinnedArm(1);
+    const handL = buildSkinnedArm(1);
+    const handR = buildSkinnedArm(-1);
 
     // === 4. 连续蒙皮球裤 + 连续蒙皮肌肉双腿 + 球袜 + 2K 签名篮球鞋 ===
     const pelvisShortsRings = [
@@ -1774,9 +1777,10 @@ html, body {
     const tightsMat = col.tights ? new THREE.MeshStandardMaterial({ color: srgb(col.tights), roughness: 0.70, skinning: true }) : null;
 
     const buildSkinnedLeg = (side) => {
-      const bHip = side < 0 ? 13 : 16;
-      const bKnee = side < 0 ? 14 : 17;
-      const bAnkle = side < 0 ? 15 : 18;
+      const isLeft = side > 0;
+      const bHip = isLeft ? 13 : 16;
+      const bKnee = isLeft ? 14 : 17;
+      const bAnkle = isLeft ? 15 : 18;
       const cx = side * hipX;
       const yHip = yHips - 0.03;
       const yKnee = yHip - thighLen;
@@ -1803,17 +1807,15 @@ html, body {
       ];
       root.add(tagMesh(buildLoftedSkinnedMesh(legRings, 26, tightsMat || skinMat, skeleton), 'leg'));
 
-      // 高筒运动球袜
       const sockRings = legRings.slice(5, 8).map((r) => ({ ...r, rx: r.rx + 0.003, rz: r.rz + 0.003 }));
       root.add(tagMesh(buildLoftedSkinnedMesh(sockRings, 22, sockMat, skeleton), 'leg'));
 
-      // 2K 流线型签名篮球鞋挂于脚踝骨骼
-      const ankleBone = side < 0 ? ankleL : ankleR;
+      const ankleBone = isLeft ? ankleL : ankleR;
       ankleBone.add(build2KSneaker(player, side, tagMesh));
     };
 
-    buildSkinnedLeg(-1);
     buildSkinnedLeg(1);
+    buildSkinnedLeg(-1);
 
     // === 5. 2K 级雕塑头颅 + 独立反光 3D 眼球 + 立体发胡与道具 ===
     const headMount = new THREE.Group();
@@ -1966,9 +1968,9 @@ html, body {
     return 1 - smoothstep(c, d, u);
   }
 
-  // 右手标准 NBA 投篮面对篮筐的真实朝向（篮筐在 -Z，略微偏左 9° 让右肩/右肘/手腕三点一线对准篮圈）
+  // 右手标准 NBA 投篮面对篮筐的真实朝向（篮筐在 -Z，右手位于 local -X，略顺时针转 8° 让右肩/右肘/手腕三点一线正对篮圈）
   const FACE_HOOP = Math.PI;
-  const FACE_HOOP_SHOOT = Math.PI - 0.16;
+  const FACE_HOOP_SHOOT = Math.PI + 0.14;
 
   // 创建默认活人运动姿态模板（绝非僵硬站军姿）
   function createLivingIdlePose(playerId, elapsed, baseHipY) {
@@ -2100,27 +2102,33 @@ html, body {
     p.headX = -0.18 * turn - air * 0.10;
     p.headY = o.lookAwayAfter && u > o.releaseAt + 0.10 ? 0.05 : 0.12 * turn;
 
-    // 5. 投篮右手（收球口袋 → 眉前 90° 举球点 → 最高点完全伸展 + 鹅颈压腕随挥）
-    const gather = env(u, 0.06, o.dipPeak, o.jumpStart + 0.06, o.releaseAt);
-    const setPoint = smoothstep(o.dipPeak, o.releaseAt - 0.03, u) * (1 - smoothstep(0.84, 0.98, u));
+    // 5. 标准 NBA 右手跳投动作（收球口袋 → 眉前 90° L型举球点 → 高举锁直鹅颈压腕随挥，绝不反向折肘！）
+    const gather = env(u, 0.06, o.dipPeak, o.jumpStart + 0.04, o.releaseAt - 0.04);
+    const setPoint = smoothstep(o.dipPeak - 0.04, o.releaseAt - 0.04, u) * (1 - smoothstep(0.84, 0.98, u));
     const snap = smoothstep(o.releaseAt - 0.04, o.releaseAt + 0.05, u) * (1 - smoothstep(0.80, 0.94, u));
 
     p.clavR = setPoint * 0.16 + snap * 0.08;
     p.clavL = setPoint * 0.10;
 
-    p.sRx = lerp(-0.35, -1.25, gather) - setPoint * 1.38 - snap * 0.24;
-    p.sRy = -0.10 * (1 - setPoint) + setPoint * 0.06;
-    p.sRz = lerp(0.16, 0.08, setPoint);
-    p.eRx = lerp(-0.80, -1.58, gather) + snap * 1.44; // 蓄力弯曲 90°，出手瞬间锁直！
-    p.wRx = -0.45 * setPoint * (1 - snap) + snap * 0.95; // 真正鹅颈压腕跟随动作！
+    // 右手投篮臂：举至前上方约 50°（-2.38 rad），手肘平滑从 -1.55° 伸直锁定在 -0.10（自然微弯不超伸）+ 鹅颈压腕！
+    const baseSRx = lerp(-0.35, -1.12, gather);
+    p.sRx = lerp(baseSRx, -2.38, Math.max(setPoint, snap));
+    p.sRy = lerp(-0.08, 0.04, setPoint);
+    p.sRz = lerp(0.14, 0.05, setPoint);
+    const baseERx = lerp(-0.78, -1.56, gather);
+    const loadedERx = lerp(baseERx, -1.42, setPoint);
+    p.eRx = Math.min(-0.08, lerp(loadedERx, -0.10, snap));
+    p.wRx = -0.40 * setPoint * (1 - snap) + snap * 0.85;
     p.gripR = snap > 0.2 ? 0.10 : 0.85;
 
-    // 扶球左手（贴球侧面稳定护球，出手瞬间自然脱离微张）
-    p.sLx = lerp(-0.28, -1.18, gather) - setPoint * 1.05 + snap * 0.28;
-    p.sLy = 0.25 * setPoint;
-    p.sLz = -0.16 - snap * 0.12;
-    p.eLx = lerp(-0.70, -1.38, gather) + snap * 0.45;
-    p.wLx = -0.12 * setPoint;
+    // 左手扶球手：自然护在球左侧，出手后优雅停留在眉侧随挥，绝不向侧面张开！
+    const baseSLx = lerp(-0.28, -1.06, gather);
+    p.sLx = lerp(baseSLx, -2.02, Math.max(setPoint, snap));
+    p.sLy = 0.22 * setPoint * (1 - snap * 0.5);
+    p.sLz = lerp(-0.14, -0.06, setPoint) - snap * 0.05;
+    const loadedELx = lerp(-0.70, -1.36, Math.max(gather, setPoint));
+    p.eLx = Math.min(-0.20, lerp(loadedELx, -0.92, snap));
+    p.wLx = -0.10 * setPoint;
     p.gripL = snap > 0.15 ? 0.22 : 0.78;
 
     // 6. 双腿与脚踝动力学（下蹲背屈 → 腾空脚尖绷直微前摆 → 金鸡独立抬膝 → 落地缓冲）
@@ -2235,13 +2243,13 @@ html, body {
 
     // ===== 库里 10 个招牌动作 =====
     if (id === 'curry_logo3') {
-      applyJumpShotKineticChain(p, u, { startZ: 0.75, jumpH: 0.52, arcHigh: 2.65, releaseAt: 0.48 });
+      applyJumpShotKineticChain(p, u, { startZ: 0.75, jumpH: 0.52, arcHigh: 1.75, releaseAt: 0.48 });
     } else if (id === 'curry_stepback') {
       // 先压低重心冲向篮筐再急停大幅后撤步三分！
       const driveIn = env(u, 0.04, 0.14, 0.18, 0.26);
-      applyJumpShotKineticChain(p, u, { startZ: 0.25 - driveIn * 0.55, stepBackZ: 0.78, stepSideX: -0.32, jumpH: 0.54, arcHigh: 2.35, releaseAt: 0.52 });
+      applyJumpShotKineticChain(p, u, { startZ: 0.25 - driveIn * 0.55, stepBackZ: 0.78, stepSideX: -0.32, jumpH: 0.54, arcHigh: 1.65, releaseAt: 0.52 });
     } else if (id === 'curry_lookaway') {
-      applyJumpShotKineticChain(p, u, { startZ: 0.60, jumpH: 0.50, arcHigh: 2.55, releaseAt: 0.44, lookAwayAfter: true });
+      applyJumpShotKineticChain(p, u, { startZ: 0.60, jumpH: 0.50, arcHigh: 1.72, releaseAt: 0.44, lookAwayAfter: true });
     } else if (id === 'curry_floater') {
       applyDriveAndDunk(p, u, { floater: true, startZ: 0.35, rimZ: -2.05, peakY: 0.68 });
     } else if (id === 'curry_mouthguard') {
@@ -2326,13 +2334,13 @@ html, body {
 
     // ===== 杜兰特 10 个招牌动作 =====
     else if (id === 'kd_pullup') {
-      applyJumpShotKineticChain(p, u, { startZ: 0.45, jumpH: 0.56, arcHigh: 2.30, releaseAt: 0.48 });
+      applyJumpShotKineticChain(p, u, { startZ: 0.45, jumpH: 0.56, arcHigh: 1.72, releaseAt: 0.48 });
     } else if (id === 'kd_midrange') {
       const driveIn = env(u, 0.04, 0.18, 0.22, 0.34);
-      applyJumpShotKineticChain(p, u, { startZ: 0.55 - driveIn * 0.75, stepSideX: 0.28, jumpH: 0.50, arcHigh: 2.15, releaseAt: 0.50 });
+      applyJumpShotKineticChain(p, u, { startZ: 0.55 - driveIn * 0.75, stepSideX: 0.28, jumpH: 0.50, arcHigh: 1.62, releaseAt: 0.50 });
     } else if (id === 'kd_fadeaway') {
       // 金鸡独立后仰：先背打试探再翻身面框，左膝高抬抗干扰后仰干拔！
-      applyJumpShotKineticChain(p, u, { startZ: 0.15, fadeBack: 0.85, oneLegLift: 1.0, jumpH: 0.48, arcHigh: 2.35, releaseAt: 0.52 });
+      applyJumpShotKineticChain(p, u, { startZ: 0.15, fadeBack: 0.85, oneLegLift: 1.0, jumpH: 0.48, arcHigh: 1.75, releaseAt: 0.52 });
     } else if (id === 'kd_dunk') {
       applyDriveAndDunk(p, u, { tomahawk: false, startZ: 0.40, rimZ: -2.95, peakY: 0.98 });
     } else if (id === 'kd_crossover') {
@@ -2363,7 +2371,7 @@ html, body {
         p.ball = 'holdBoth';
       } else {
         const subU = (u - 0.48) / 0.52;
-        applyJumpShotKineticChain(p, subU, { turnEnd: 0.05, startZ: 0.35, jumpH: 0.08, arcHigh: 2.15, releaseAt: 0.44 });
+        applyJumpShotKineticChain(p, subU, { turnEnd: 0.05, startZ: 0.35, jumpH: 0.08, arcHigh: 1.58, releaseAt: 0.44 });
       }
     } else if (id === 'kd_scratch') {
       const e = env(u, 0.06, 0.18, 0.80, 0.95);
@@ -2491,7 +2499,7 @@ html, body {
         p.ball = 'holdBoth';
       } else {
         const subU = (u - 0.26) / 0.74;
-        applyJumpShotKineticChain(p, subU, { turnEnd: 0.20, startZ: -0.10, fadeBack: 0.90, jumpH: 0.56, arcHigh: 2.35, releaseAt: 0.50 });
+        applyJumpShotKineticChain(p, subU, { turnEnd: 0.20, startZ: -0.10, fadeBack: 0.90, jumpH: 0.56, arcHigh: 1.72, releaseAt: 0.50 });
       }
     } else if (id === 'lbj_block') {
       applyDriveAndDunk(p, u, { block: true, startZ: 0.45, rimZ: -2.85, peakY: 1.08 });
@@ -2525,7 +2533,7 @@ html, body {
         p.ball = 'holdBoth';
       } else {
         const subU = (u - 0.28) / 0.72;
-        applyJumpShotKineticChain(p, subU, { turnEnd: 0.06, startZ: 0.72, jumpH: 0.54, arcHigh: 2.60, releaseAt: 0.48 });
+        applyJumpShotKineticChain(p, subU, { turnEnd: 0.06, startZ: 0.72, jumpH: 0.54, arcHigh: 1.80, releaseAt: 0.48 });
       }
     }
 
@@ -3323,23 +3331,23 @@ html, body {
         j.neck.rotation.x = lerp(j.neck.rotation.x, p.neckX, k);
         j.head.rotation.set(lerp(j.head.rotation.x, p.headX, k), lerp(j.head.rotation.y, p.headY, k), lerp(j.head.rotation.z, p.headZ, k));
 
-        // 锁骨自然耸肩联动
-        j.clavL.rotation.z = lerp(j.clavL.rotation.z, -p.clavL, k);
-        j.clavR.rotation.z = lerp(j.clavR.rotation.z, p.clavR, k);
+        // 锁骨自然耸肩联动（解剖左臂在 +X 用正Z抬肩，右臂在 -X 用负Z抬肩）
+        j.clavL.rotation.z = lerp(j.clavL.rotation.z, p.clavL, k);
+        j.clavR.rotation.z = lerp(j.clavR.rotation.z, -p.clavR, k);
 
-        j.shoulderL.rotation.set(lerp(j.shoulderL.rotation.x, p.sLx, k), lerp(j.shoulderL.rotation.y, p.sLy, k), lerp(j.shoulderL.rotation.z, p.sLz, k));
+        j.shoulderL.rotation.set(lerp(j.shoulderL.rotation.x, p.sLx, k), lerp(j.shoulderL.rotation.y, -p.sLy, k), lerp(j.shoulderL.rotation.z, -p.sLz, k));
         j.elbowL.rotation.x = lerp(j.elbowL.rotation.x, p.eLx, k);
         j.wristL.rotation.x = lerp(j.wristL.rotation.x, p.wLx || 0, k);
 
-        j.shoulderR.rotation.set(lerp(j.shoulderR.rotation.x, p.sRx, k), lerp(j.shoulderR.rotation.y, p.sRy, k), lerp(j.shoulderR.rotation.z, p.sRz, k));
+        j.shoulderR.rotation.set(lerp(j.shoulderR.rotation.x, p.sRx, k), lerp(j.shoulderR.rotation.y, -p.sRy, k), lerp(j.shoulderR.rotation.z, -p.sRz, k));
         j.elbowR.rotation.x = lerp(j.elbowR.rotation.x, p.eRx, k);
         j.wristR.rotation.x = lerp(j.wristR.rotation.x, p.wRx || 0, k);
 
-        j.hipL.rotation.set(lerp(j.hipL.rotation.x, p.hLx, k), 0, lerp(j.hipL.rotation.z, p.hLz, k));
+        j.hipL.rotation.set(lerp(j.hipL.rotation.x, p.hLx, k), 0, lerp(j.hipL.rotation.z, -p.hLz, k));
         j.kneeL.rotation.x = lerp(j.kneeL.rotation.x, p.kLx, k);
         j.ankleL.rotation.x = lerp(j.ankleL.rotation.x, p.aLx || 0, k);
 
-        j.hipR.rotation.set(lerp(j.hipR.rotation.x, p.hRx, k), 0, lerp(j.hipR.rotation.z, p.hRz, k));
+        j.hipR.rotation.set(lerp(j.hipR.rotation.x, p.hRx, k), 0, lerp(j.hipR.rotation.z, -p.hRz, k));
         j.kneeR.rotation.x = lerp(j.kneeR.rotation.x, p.kRx, k);
         j.ankleR.rotation.x = lerp(j.ankleR.rotation.x, p.aRx || 0, k);
 
