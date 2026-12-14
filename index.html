@@ -955,61 +955,81 @@ html, body {
       }
     }
     const fold = ctx.createLinearGradient(0, 0, 0, 1024);
-    fold.addColorStop(0, 'rgba(255,255,255,0.07)');
+    fold.addColorStop(0, 'rgba(255,255,255,0.06)');
     fold.addColorStop(0.55, 'rgba(0,0,0,0.0)');
-    fold.addColorStop(1, 'rgba(0,0,0,0.20)');
+    fold.addColorStop(1, 'rgba(0,0,0,0.22)');
     ctx.fillStyle = fold;
     ctx.fillRect(0, 0, 1024, 1024);
 
-    // 两侧真球衣撞色滚边（u=0.25 -> x=256，u=0.75 -> x=768）
+    // 两侧真球衣撞色竖条纹（u=0.25 -> x=256，u=0.75 -> x=768）
     ctx.fillStyle = player.colors.jerseyTrim;
     ctx.fillRect(236, 0, 40, 1024);
     ctx.fillRect(748, 0, 40, 1024);
-    // 下摆缝线
-    ctx.fillStyle = 'rgba(0,0,0,0.22)';
-    ctx.fillRect(0, 988, 1024, 36);
+    ctx.fillStyle = 'rgba(0,0,0,0.20)';
+    ctx.fillRect(0, 990, 1024, 34);
     ctx.fillStyle = player.colors.jerseyTrim;
-    ctx.fillRect(0, 972, 1024, 16);
+    ctx.fillRect(0, 974, 1024, 16);
 
-    // 胸前深 V 领镶边（u=0.5 朝正前 +Z）
-    ctx.strokeStyle = player.colors.jerseyTrim;
-    ctx.lineWidth = 22;
-    ctx.beginPath();
-    ctx.moveTo(410, 0);
-    ctx.quadraticCurveTo(458, 145, 512, 195);
-    ctx.quadraticCurveTo(566, 145, 614, 0);
-    ctx.stroke();
-
-    // 球衣袖笼弧形镶边
-    ctx.lineWidth = 18;
-    ctx.beginPath();
-    ctx.arc(256, 70, 118, 0.1 * Math.PI, 0.9 * Math.PI);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(768, 70, 118, 0.1 * Math.PI, 0.9 * Math.PI);
-    ctx.stroke();
-
-    // 正面 (x = 512): 队名 + 立体缝线号码 + 小标
+    // 正面 (x = 512): 队名 + 立体缝线号码
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = player.colors.jerseyText;
     ctx.strokeStyle = player.colors.jerseyTrim;
     ctx.lineWidth = 10;
-    ctx.font = '900 58px Impact, "Arial Black", sans-serif';
-    ctx.fillText(player.team, 512, 310);
+    ctx.font = '900 56px Impact, "Arial Black", sans-serif';
+    ctx.fillText(player.team, 512, 345);
 
-    ctx.font = '900 245px Impact, "Arial Black", sans-serif';
-    ctx.strokeText(player.number, 512, 560);
-    ctx.fillText(player.number, 512, 560);
+    ctx.font = '900 240px Impact, "Arial Black", sans-serif';
+    ctx.strokeText(player.number, 512, 585);
+    ctx.fillText(player.number, 512, 585);
 
     // 背面 (x = 0 / 1024): 球星姓氏 + 大号号码
     for (const bx of [0, 1024]) {
-      ctx.font = '900 62px Impact, "Arial Black", sans-serif';
-      ctx.fillText(player.lastName, bx, 250);
-      ctx.font = '900 265px Impact, "Arial Black", sans-serif';
-      ctx.strokeText(player.number, bx, 535);
-      ctx.fillText(player.number, bx, 535);
+      ctx.font = '900 60px Impact, "Arial Black", sans-serif';
+      ctx.fillText(player.lastName, bx, 270);
+      ctx.font = '900 255px Impact, "Arial Black", sans-serif';
+      ctx.strokeText(player.number, bx, 550);
+      ctx.fillText(player.number, bx, 550);
     }
+
+    // 真实 NBA 无袖球衣透明镂空剪裁（深 V 领 + 后圆领 + 左右宽大弧形袖笼，自然露出真实锁骨与三角肌，并形成宽厚球衣肩带！）
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-out';
+    // 前胸深 V 领镂空
+    ctx.beginPath();
+    ctx.moveTo(426, 0);
+    ctx.quadraticCurveTo(468, 168, 512, 212);
+    ctx.quadraticCurveTo(556, 168, 598, 0);
+    ctx.closePath();
+    ctx.fill();
+    // 后背圆领镂空
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 86, 136, 0, 0, Math.PI * 2);
+    ctx.ellipse(1024, 0, 86, 136, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // 左右大弧形袖笼镂空（x=256 与 x=768）
+    ctx.beginPath();
+    ctx.ellipse(256, 0, 90, 245, 0, 0, Math.PI * 2);
+    ctx.ellipse(768, 0, 90, 245, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 紧贴镂空边缘绘制精致 NBA 撞色双道镶边
+    ctx.strokeStyle = player.colors.jerseyTrim;
+    ctx.lineWidth = 18;
+    ctx.beginPath();
+    ctx.moveTo(422, 0);
+    ctx.quadraticCurveTo(466, 174, 512, 218);
+    ctx.quadraticCurveTo(558, 174, 602, 0);
+    ctx.stroke();
+
+    ctx.lineWidth = 16;
+    ctx.beginPath();
+    ctx.ellipse(256, 0, 96, 252, 0, 0.04 * Math.PI, 0.96 * Math.PI);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(768, 0, 96, 252, 0, 0.04 * Math.PI, 0.96 * Math.PI);
+    ctx.stroke();
 
     const tex = new THREE.CanvasTexture(cv);
     tex.wrapS = THREE.RepeatWrapping;
@@ -1018,7 +1038,7 @@ html, body {
     return tex;
   }
 
-  function createShortsTexture(player) {
+  function createShortsTexture(player, isLeg) {
     const cv = document.createElement('canvas');
     cv.width = 512; cv.height = 512;
     const ctx = cv.getContext('2d');
@@ -1030,12 +1050,18 @@ html, body {
         ctx.fillRect(x, y, 2, 2);
       }
     }
-    // 腰带与两侧球裤竖条纹 + 下摆镶边
     ctx.fillStyle = player.colors.shortsTrim;
-    ctx.fillRect(0, 0, 512, 42);
-    ctx.fillRect(114, 0, 28, 512);
-    ctx.fillRect(370, 0, 28, 512);
-    ctx.fillRect(0, 482, 512, 30);
+    if (!isLeg) {
+      // 腰胯部仅绘制顶部腰带条纹，绝不在下缘重复画横条
+      ctx.fillRect(0, 0, 512, 56);
+      ctx.fillRect(114, 0, 26, 512);
+      ctx.fillRect(372, 0, 26, 512);
+    } else {
+      // 裤腿管仅绘制两侧竖条纹与裤脚包边，消除腰部下方多余黄杠
+      ctx.fillRect(114, 0, 24, 512);
+      ctx.fillRect(374, 0, 24, 512);
+      ctx.fillRect(0, 480, 512, 32);
+    }
 
     const tex = new THREE.CanvasTexture(cv);
     tex.wrapS = THREE.RepeatWrapping;
@@ -1566,10 +1592,20 @@ html, body {
       bumpScale: 0.0025,
       roughness: 0.72,
       metalness: 0.02,
+      alphaTest: 0.45,
+      side: THREE.DoubleSide,
       skinning: true
     });
-    const shortsMat = new THREE.MeshStandardMaterial({
-      map: createShortsTexture(player),
+    const shortsWaistMat = new THREE.MeshStandardMaterial({
+      map: createShortsTexture(player, false),
+      bumpMap: jerseyBumpTex,
+      bumpScale: 0.0022,
+      roughness: 0.75,
+      metalness: 0.02,
+      skinning: true
+    });
+    const shortsLegMat = new THREE.MeshStandardMaterial({
+      map: createShortsTexture(player, true),
       bumpMap: jerseyBumpTex,
       bumpScale: 0.0022,
       roughness: 0.75,
@@ -1660,24 +1696,22 @@ html, body {
     const bodySkinMesh = buildLoftedSkinnedMesh(torsoRings, 36, skinMat, skeleton);
     root.add(tagMesh(bodySkinMesh, 'torso'));
 
-    // === 2. 连续蒙皮 NBA 无袖球衣（紧贴胸背并随脊柱弯曲，肩部露肤自然） ===
+    // === 2. 连续蒙皮 NBA 无袖球衣（带真实透明镂空深 V 领、双肩背心带与弧形袖笼） ===
     const jerseyRings = [
       { y: yHips + 0.01, cx: 0, cz: 0, rx: 0.172 * b.waistWidth, rz: 0.120 * b.chestDepth, weights: [[0, 0.82], [1, 0.18]] },
       { y: ySpine + 0.03, cx: 0, cz: 0.004, rx: 0.165 * b.waistWidth, rz: 0.116 * b.chestDepth, weights: [[0, 0.32], [1, 0.68]] },
       { y: ySpine + 0.14, cx: 0, cz: 0.008, rx: 0.176 * b.shoulderWidth, rz: 0.124 * b.chestDepth, weights: [[1, 0.72], [2, 0.28]] },
       { y: yChest + 0.05, cx: 0, cz: 0.011, rx: 0.203 * b.shoulderWidth, rz: 0.135 * b.chestDepth, weights: [[1, 0.22], [2, 0.78]],
         sculpt: (s, c) => c > 0 ? [0, 0, Math.pow(c, 1.5) * 0.020 * b.chestDepth] : [0, 0, -0.010 * Math.abs(c)] },
-      { y: yChest + 0.17, cx: 0, cz: 0.012, rx: 0.218 * b.shoulderWidth, rz: 0.140 * b.chestDepth, weights: [[2, 1]],
+      { y: yChest + 0.17, cx: 0, cz: 0.012, rx: 0.220 * b.shoulderWidth, rz: 0.140 * b.chestDepth, weights: [[2, 1]],
         sculpt: (s, c) => c > 0 ? [0, 0, Math.pow(c, 1.4) * 0.022 * b.chestDepth] : [0, 0, -0.012 * Math.abs(c)] },
-      { y: yChest + 0.255, cx: 0, cz: 0.006, rx: 0.184 * b.shoulderWidth, rz: 0.116 * b.chestDepth, weights: [[2, 0.90], [3, 0.10]],
-        sculpt: (s, c) => [0, (c > 0.35 ? -0.028 * Math.pow(c, 2) : 0) - (Math.abs(s) > 0.75 ? 0.032 * (Math.abs(s) - 0.75) : 0), 0] },
-      { y: yNeck - 0.012, cx: 0, cz: 0.0, rx: 0.140 * b.shoulderWidth, rz: 0.090 * b.chestDepth, weights: [[2, 0.75], [3, 0.25]],
-        sculpt: (s, c) => [0, (c > 0.25 ? -0.062 * Math.pow(c, 1.8) : 0) - (Math.abs(s) > 0.70 ? 0.048 * (Math.abs(s) - 0.70) : 0), 0] }
+      { y: yChest + 0.26, cx: 0, cz: 0.005, rx: 0.201 * b.shoulderWidth, rz: 0.118 * b.chestDepth, weights: [[2, 0.86], [3, 0.14]] },
+      { y: yNeck + 0.006, cx: 0, cz: -0.002, rx: 0.134 * b.shoulderWidth, rz: 0.088 * b.chestDepth, weights: [[2, 0.55], [3, 0.45]] }
     ];
-    const jerseyMesh = buildLoftedSkinnedMesh(jerseyRings, 40, jerseyMat, skeleton);
+    const jerseyMesh = buildLoftedSkinnedMesh(jerseyRings, 44, jerseyMat, skeleton);
     root.add(tagMesh(jerseyMesh, 'torso'));
 
-    // === 3. 连续蒙皮双臂（三角肌→二三头肌→平滑手肘→前臂→手腕，一体连续无断层） ===
+    // === 3. 连续蒙皮双臂（三角肌深嵌胸肩无缝衔接 → 二三头肌 → 平滑手肘 → 前臂 → 手腕） ===
     const buildSkinnedArm = (side) => {
       const zone = side < 0 ? 'armL' : 'armR';
       const bClav = side < 0 ? 5 : 9;
@@ -1687,17 +1721,17 @@ html, body {
       const ySh = yChest + chestH - 0.060;
       const yElb = ySh - upperArmLen;
       const yWri = yElb - foreArmLen;
-      const cx = side * shX;
+      const cx = side * (shX - 0.010);
       const sleeveColor = side < 0 ? col.sleeveL : col.sleeveR;
       const sleeveMat = sleeveColor ? new THREE.MeshStandardMaterial({
         color: srgb(sleeveColor), roughness: 0.72, metalness: 0.02, skinning: true
       }) : null;
 
-      // 连续手臂环带（从肩顶内扣至手腕）
+      // 连续手臂环带（肩顶深嵌胸肩斜方肌区域，彻底消除肩窝暗缝）
       const armRings = [
-        { y: ySh + 0.056, cx: cx - side * 0.036, cz: 0, rx: 0.038 * b.armThick, rz: 0.040 * b.armThick, weights: [[2, 0.65], [bClav, 0.35]] },
-        { y: ySh + 0.025, cx: cx - side * 0.012, cz: 0, rx: 0.066 * b.armThick, rz: 0.064 * b.armThick, weights: [[2, 0.25], [bClav, 0.25], [bSh, 0.50]] },
-        { y: ySh - 0.020, cx: cx, cz: 0, rx: 0.064 * b.armThick, rz: 0.062 * b.armThick, weights: [[bSh, 0.92], [bClav, 0.08]] },
+        { y: ySh + 0.064, cx: cx - side * 0.056, cz: 0, rx: 0.046 * b.armThick, rz: 0.048 * b.armThick, weights: [[2, 0.80], [bClav, 0.20]] },
+        { y: ySh + 0.032, cx: cx - side * 0.024, cz: 0, rx: 0.072 * b.armThick, rz: 0.070 * b.armThick, weights: [[2, 0.35], [bClav, 0.25], [bSh, 0.40]] },
+        { y: ySh - 0.018, cx: cx, cz: 0, rx: 0.068 * b.armThick, rz: 0.066 * b.armThick, weights: [[bSh, 0.90], [bClav, 0.10]] },
         { y: ySh - upperArmLen * 0.35, cx: cx, cz: 0.004, rx: 0.058 * b.armThick, rz: 0.061 * b.armThick, weights: [[bSh, 1]] },
         { y: ySh - upperArmLen * 0.68, cx: cx, cz: 0.002, rx: 0.052 * b.armThick, rz: 0.053 * b.armThick, weights: [[bSh, 0.92], [bElb, 0.08]] },
         { y: yElb + 0.028, cx: cx, cz: 0, rx: 0.047 * b.armThick, rz: 0.047 * b.armThick, weights: [[bSh, 0.68], [bElb, 0.32]] },
@@ -1710,7 +1744,6 @@ html, body {
       const armMesh = buildLoftedSkinnedMesh(armRings, 26, skinMat, skeleton);
       root.add(tagMesh(armMesh, zone));
 
-      // 紧身护臂（如库里左臂黑护臂 / 詹姆斯右臂白护臂，随手肘平滑弯曲）
       if (sleeveMat) {
         const slvRings = armRings.slice(3, 11).map((r) => ({
           ...r, rx: r.rx + 0.0035, rz: r.rz + 0.0035
@@ -1719,7 +1752,6 @@ html, body {
         root.add(tagMesh(slvMesh, zone));
       }
 
-      // 五指仿真手掌挂载于手腕骨骼
       const wristBone = side < 0 ? wristL : wristR;
       const hand = buildArticulatedHand(side, skinRigidMat, tagMesh);
       wristBone.add(hand);
@@ -1730,14 +1762,13 @@ html, body {
     const handR = buildSkinnedArm(1);
 
     // === 4. 连续蒙皮球裤 + 连续蒙皮肌肉双腿 + 球袜 + 2K 签名篮球鞋 ===
-    // 腰胯段球裤
     const pelvisShortsRings = [
       { y: yHips - 0.10, cx: 0, cz: 0, rx: 0.175 * b.waistWidth, rz: 0.122 * b.chestDepth, weights: [[0, 1]] },
       { y: yHips - 0.02, cx: 0, cz: 0, rx: 0.178 * b.waistWidth, rz: 0.126 * b.chestDepth, weights: [[0, 1]] },
       { y: yHips + 0.07, cx: 0, cz: 0, rx: 0.170 * b.waistWidth, rz: 0.120 * b.chestDepth, weights: [[0, 0.90], [1, 0.10]] },
       { y: yHips + 0.115, cx: 0, cz: 0, rx: 0.166 * b.waistWidth, rz: 0.116 * b.chestDepth, weights: [[0, 0.78], [1, 0.22]] }
     ];
-    root.add(tagMesh(buildLoftedSkinnedMesh(pelvisShortsRings, 32, shortsMat, skeleton), 'torso'));
+    root.add(tagMesh(buildLoftedSkinnedMesh(pelvisShortsRings, 32, shortsWaistMat, skeleton), 'torso'));
 
     const sockMat = new THREE.MeshStandardMaterial({ color: srgb('#f1f5f9'), roughness: 0.80, skinning: true });
     const tightsMat = col.tights ? new THREE.MeshStandardMaterial({ color: srgb(col.tights), roughness: 0.70, skinning: true }) : null;
@@ -1751,13 +1782,13 @@ html, body {
       const yKnee = yHip - thighLen;
       const yAnkle = yKnee - shinLen;
 
-      // 宽松自然垂坠的篮球短裤腿管
+      // 宽松自然垂坠的篮球短裤腿管（无腰带横条重复）
       const shortLegRings = [
         { y: yHip + 0.04, cx: cx * 0.92, cz: 0, rx: 0.095 * b.legThick, rz: 0.105 * b.legThick, weights: [[0, 0.65], [bHip, 0.35]] },
         { y: yHip - thighLen * 0.30, cx: cx, cz: 0, rx: 0.096 * b.legThick, rz: 0.100 * b.legThick, weights: [[0, 0.18], [bHip, 0.82]] },
         { y: yHip - thighLen * 0.68, cx: cx, cz: 0, rx: 0.092 * b.legThick, rz: 0.094 * b.legThick, weights: [[bHip, 0.95], [bKnee, 0.05]] }
       ];
-      root.add(tagMesh(buildLoftedSkinnedMesh(shortLegRings, 24, shortsMat, skeleton), 'leg'));
+      root.add(tagMesh(buildLoftedSkinnedMesh(shortLegRings, 24, shortsLegMat, skeleton), 'leg'));
 
       // 连续肌肉双腿（股四头肌→平滑膝盖→饱满腓肠肌→跟腱脚踝，零缝隙）
       const legRings = [
@@ -2744,7 +2775,9 @@ html, body {
       this.scene.background = new THREE.Color('#050912');
       this.scene.fog = new THREE.Fog('#050912', 12, 26);
 
-      this.camera = new THREE.PerspectiveCamera(39, w / h, 0.1, 70);
+      const aspect = w / h;
+      const fov = aspect < 0.85 ? 47 : 39;
+      this.camera = new THREE.PerspectiveCamera(fov, aspect, 0.1, 70);
       this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       this.renderer.setSize(w, h);
@@ -2792,20 +2825,22 @@ html, body {
     onResize() {
       const w = this.container.clientWidth || window.innerWidth;
       const h = this.container.clientHeight || window.innerHeight;
-      this.camera.aspect = w / h;
+      const aspect = w / h;
+      this.camera.fov = aspect < 0.85 ? 47 : 39;
+      this.camera.aspect = aspect;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(w, h);
     }
 
     buildArena() {
-      // 1. 高光泽 NBA 枫木地板
+      // 1. 高光泽 NBA 枫木地板（合理冲撞区半圆精准对准篮圈中心 z = -3.65）
       const courtTex = createCourtTexture();
       const floor = new THREE.Mesh(
         new THREE.PlaneGeometry(14.5, 14.5),
-        new THREE.MeshStandardMaterial({ map: courtTex, roughness: 0.26, metalness: 0.08 })
+        new THREE.MeshStandardMaterial({ map: courtTex, roughness: 0.36, metalness: 0.06 })
       );
       floor.rotation.x = -Math.PI / 2;
-      floor.position.z = 1.4;
+      floor.position.z = 1.50;
       floor.receiveShadow = true;
       this.scene.add(floor);
 
@@ -3195,46 +3230,50 @@ html, body {
       }
     }
 
-    // ---------- 5. 2K 动态运镜目标计算 ----------
+    // ---------- 5. 2K 动态运镜目标计算（自适应横屏与手机竖屏，始终确保球员与篮筐双双稳居画幅中央！） ----------
     updateDynamicCameraTarget(pose) {
       if (this.userManualLock) return;
       const mode = pose.cameraPreset || 'idle';
+      const isPortrait = this.camera.aspect < 0.85;
+      const px = this.playerRoot ? this.playerRoot.position.x : 0;
+      const pz = this.playerRoot ? this.playerRoot.position.z : 0.25;
+
       if (mode === 'courtShot') {
-        // 经典 NBA 2K 侧前方 3/4 球场机位：同框呈现球员面向篮筐的标准跳投姿势 + 篮球高弧线空心入网！
-        this.targetAzimuth = 1.06;
-        this.targetElevation = 0.16;
-        this.targetDistance = 5.25;
-        this.targetLook.set(0, 1.65, -1.25);
+        // 经典 NBA 2K 背后 3/4 视角（竖屏手机 22°、横屏 38°）：球员面向篮筐起跳出手 + 篮球抛物线 + 篮板刷网同框呈现，绝不跑出画面！
+        this.targetAzimuth = isPortrait ? 0.36 : 0.66;
+        this.targetElevation = isPortrait ? 0.14 : 0.16;
+        this.targetDistance = isPortrait ? 5.25 : 4.95;
+        this.targetLook.set(px * 0.5, 1.62, lerp(pz, this.rimCenter.z, 0.26));
       } else if (mode === 'dunkCam') {
-        // 2K 低角度海报隔扣/钉板大帽机位
-        this.targetAzimuth = 0.96;
+        // 2K 海报隔扣 / 抛投 / 追帽动态跟拍机位（紧跟球员冲向篮筐）
+        this.targetAzimuth = isPortrait ? 0.42 : 0.72;
         this.targetElevation = 0.13;
-        this.targetDistance = 5.05;
-        this.targetLook.set(0, 1.82, -1.78);
+        this.targetDistance = isPortrait ? 5.30 : 4.90;
+        this.targetLook.set(px * 0.5, 1.72, lerp(pz, this.rimCenter.z, 0.32));
       } else if (mode === 'handleCam') {
-        // 低机位运球突破机位
-        this.targetAzimuth = 0.74;
-        this.targetElevation = 0.10;
-        this.targetDistance = 4.35;
-        this.targetLook.set(0, 1.14, -0.35);
+        // 低机位运球变向紧跟机位
+        this.targetAzimuth = isPortrait ? 0.32 : 0.56;
+        this.targetElevation = 0.11;
+        this.targetDistance = isPortrait ? 4.45 : 4.15;
+        this.targetLook.set(px * 0.6, 1.18, pz - 0.18);
       } else if (mode === 'closeFace') {
         // 招牌面部/手势庆祝特写（嚼牙套、晚安安、戴皇冠、指戒指）
         this.targetAzimuth = 0.14;
-        this.targetElevation = 0.10;
-        this.targetDistance = 2.95;
-        this.targetLook.set(0, 1.46, 0.15);
+        this.targetElevation = 0.09;
+        this.targetDistance = isPortrait ? 3.25 : 2.95;
+        this.targetLook.set(px, 1.44, pz);
       } else if (mode === 'hero') {
         // 霸王步 / 抛镁粉 / 抖肩 / 假摔全身英雄机位
-        this.targetAzimuth = 0.24;
-        this.targetElevation = 0.12;
-        this.targetDistance = 3.95;
-        this.targetLook.set(0, 1.24, 0.20);
-      } else {
-        // 活人待机展示机位
-        this.targetAzimuth = 0.28;
+        this.targetAzimuth = 0.22;
         this.targetElevation = 0.11;
-        this.targetDistance = 3.75;
-        this.targetLook.set(0, 1.18, 0.12);
+        this.targetDistance = isPortrait ? 4.25 : 3.90;
+        this.targetLook.set(px, 1.24, pz);
+      } else {
+        // 活人待机展示机位（球员居中，远景完整带出 NBA 篮筐）
+        this.targetAzimuth = 0.26;
+        this.targetElevation = 0.11;
+        this.targetDistance = isPortrait ? 4.15 : 3.75;
+        this.targetLook.set(px, 1.22, pz - 0.10);
       }
     }
 
