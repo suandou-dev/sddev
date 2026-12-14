@@ -453,6 +453,9 @@ html, body {
     left: 10px;
     right: 10px;
   }
+  .action-banner {
+    top: 108px;
+  }
   .player-tab {
     padding: 6px 10px;
     font-size: 12.5px;
@@ -849,9 +852,11 @@ html, body {
     return geo;
   }
 
-  // 雕塑化真实人头几何体（收窄下颌、颧骨微凸、眉弓前倾、下巴线条）
+  // 雕塑化真实人头几何体（先将球体 UV 正面 u=0.5 旋转对齐到 +Z，再对称雕塑下颌、眉弓、颧骨与下巴）
   function createSculptedHeadGeo(playerId) {
-    const geo = new THREE.SphereGeometry(0.132, 40, 32);
+    const geo = new THREE.SphereGeometry(0.130, 44, 36);
+    // SphereGeometry 默认 u=0.5 朝向 +X，先旋转 -90° 使面部正对 +Z，保证雕塑顶点与面部贴图严格同轴
+    geo.rotateY(-Math.PI / 2);
     const pos = geo.attributes.position;
     const isKD = playerId === 'durant';
     const isLBJ = playerId === 'lebron';
@@ -861,38 +866,34 @@ html, body {
       let y = pos.getY(i);
       let z = pos.getZ(i);
 
-      // 整体头型比例（杜兰特略修长，詹姆斯下颌更方厚）
-      x *= isKD ? 0.87 : (isLBJ ? 0.94 : 0.91);
-      y *= isKD ? 1.15 : 1.10;
-      z *= 1.01;
+      // 自然头颅椭圆比例（对称无畸变）
+      x *= isKD ? 0.86 : (isLBJ ? 0.93 : 0.90);
+      y *= isKD ? 1.14 : 1.09;
+      z *= 0.98;
 
-      // 下颌与下巴收窄（y < 0 时向内收，但前侧下巴略前挺）
+      // 下颌与下巴自然收窄（对称作用于左右 x）
       if (y < 0) {
         const t = clamp(-y / 0.14, 0, 1);
-        const jawTaper = isLBJ ? 0.20 : 0.30;
+        const jawTaper = isLBJ ? 0.16 : 0.24;
         x *= (1 - t * jawTaper);
         if (z > 0) {
-          z += Math.sin(t * Math.PI) * 0.014;
-          // 轻微下巴尖突
-          if (t > 0.55 && Math.abs(x) < 0.045) z += (t - 0.55) * 0.028;
+          z += Math.sin(t * Math.PI) * 0.008;
+          if (t > 0.58 && Math.abs(x) < 0.042) z += (t - 0.58) * 0.016;
         } else {
-          // 后颈底部微收
-          z *= (1 - t * 0.25);
+          z *= (1 - t * 0.18);
         }
       }
 
-      // 前额眉弓微凸 + 眼窝微凹（仅作用于正面 z > 0）
-      if (z > 0.04) {
-        const browBand = Math.exp(-Math.pow((y - 0.032) / 0.022, 2));
-        z += browBand * 0.008;
-        // 眼窝微凹
-        const eyeL = Math.exp(-(Math.pow((x + 0.042) / 0.022, 2) + Math.pow((y - 0.012) / 0.016, 2)));
-        const eyeR = Math.exp(-(Math.pow((x - 0.042) / 0.022, 2) + Math.pow((y - 0.012) / 0.016, 2)));
-        z -= (eyeL + eyeR) * 0.009;
-        // 颧骨立体微凸
-        const cheekL = Math.exp(-(Math.pow((x + 0.064) / 0.028, 2) + Math.pow((y + 0.016) / 0.026, 2)));
-        const cheekR = Math.exp(-(Math.pow((x - 0.064) / 0.028, 2) + Math.pow((y + 0.016) / 0.026, 2)));
-        z += (cheekL + cheekR) * 0.011;
+      // 轻微眉弓与眼窝立体塑形（严格作用于正脸 z > 0.05）
+      if (z > 0.05) {
+        const browBand = Math.exp(-Math.pow((y - 0.032) / 0.022, 2)) * Math.exp(-Math.pow(x / 0.075, 2));
+        z += browBand * 0.0055;
+        const eyeL = Math.exp(-(Math.pow((x + 0.040) / 0.020, 2) + Math.pow((y - 0.010) / 0.014, 2)));
+        const eyeR = Math.exp(-(Math.pow((x - 0.040) / 0.020, 2) + Math.pow((y - 0.010) / 0.014, 2)));
+        z -= (eyeL + eyeR) * 0.0055;
+        const cheekL = Math.exp(-(Math.pow((x + 0.058) / 0.026, 2) + Math.pow((y + 0.018) / 0.024, 2)));
+        const cheekR = Math.exp(-(Math.pow((x - 0.058) / 0.026, 2) + Math.pow((y + 0.018) / 0.024, 2)));
+        z += (cheekL + cheekR) * 0.0065;
       }
 
       pos.setXYZ(i, x, y, z);
@@ -901,31 +902,33 @@ html, body {
     return geo;
   }
 
-  // 雕塑化解剖躯干（胸肌前挺、背部斜方与背阔、腰腹自然收窄）
+  // 雕塑化解剖躯干（胸肌前挺、背部背阔肌、肩顶圆润收束，无悬浮肩带）
   function createSculptedTorsoGeo(b, torsoH) {
-    const geo = new THREE.CylinderGeometry(0.205 * b.shoulderWidth, 0.158 * b.shoulderWidth, torsoH, 32, 16, false);
+    const geo = new THREE.CylinderGeometry(0.198 * b.shoulderWidth, 0.156 * b.shoulderWidth, torsoH, 36, 18, false);
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       let x = pos.getX(i);
-      let y = pos.getY(i); // -torsoH/2 .. +torsoH/2
+      let y = pos.getY(i);
       let z = pos.getZ(i);
-      const ny = (y + torsoH / 2) / torsoH; // 0 腰底 -> 1 锁骨肩顶
+      const ny = (y + torsoH / 2) / torsoH; // 0 腰底 -> 1 肩顶
 
-      // Z 方向压缩成真实扁平椭圆胸腔
-      z *= 0.64 * b.chestDepth;
+      z *= 0.62 * b.chestDepth;
 
-      // 胸肌隆起（正前上方 ny ~ 0.68）
-      if (z > 0) {
-        const pec = Math.exp(-Math.pow((ny - 0.68) / 0.2, 2)) * Math.exp(-Math.pow(Math.abs(x) - 0.075, 2) / 0.008);
-        z += pec * 0.026 * b.chestDepth;
-      }
-      // 背部肩胛与脊柱微凹
+      // 胸肌隆起（正前上方 ny ~ 0.68，注意 chest 会 rotateY(Math.PI) 所以这里局部 -Z 才是实际正面）
       if (z < 0) {
-        const lat = Math.exp(-Math.pow((ny - 0.72) / 0.22, 2));
-        z -= lat * 0.014 * b.chestDepth;
+        const pec = Math.exp(-Math.pow((ny - 0.66) / 0.22, 2)) * Math.exp(-Math.pow(Math.abs(x) - 0.072, 2) / 0.008);
+        z -= pec * 0.022 * b.chestDepth;
       }
-      // 腰部微收、背阔肌外扩
-      const vTaper = 1 + Math.sin(ny * Math.PI) * 0.07 - Math.exp(-Math.pow((ny - 0.18) / 0.18, 2)) * 0.06;
+      if (z > 0) {
+        const lat = Math.exp(-Math.pow((ny - 0.72) / 0.22, 2));
+        z += lat * 0.012 * b.chestDepth;
+      }
+      // 倒三角 V 型体态 + 肩顶柔和收圆
+      let vTaper = 1 + Math.sin(ny * Math.PI) * 0.06 - Math.exp(-Math.pow((ny - 0.16) / 0.18, 2)) * 0.05;
+      if (ny > 0.90) {
+        const capT = (ny - 0.90) / 0.10;
+        vTaper *= (1 - capT * 0.14);
+      }
       x *= vTaper;
 
       pos.setXYZ(i, x, y, z);
@@ -959,38 +962,50 @@ html, body {
     cv.width = 1024; cv.height = 512;
     const ctx = cv.getContext('2d');
     const bg = ctx.createLinearGradient(0, 0, 0, 512);
-    bg.addColorStop(0, '#050811');
-    bg.addColorStop(0.55, '#0c1324');
-    bg.addColorStop(1, '#111827');
+    bg.addColorStop(0, '#04070f');
+    bg.addColorStop(0.45, '#091020');
+    bg.addColorStop(0.82, '#0e1628');
+    bg.addColorStop(1, '#060a14');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, 1024, 512);
 
-    // 环形发光 LED 记分灯带
-    const ribbon = ctx.createLinearGradient(0, 240, 1024, 240);
-    ribbon.addColorStop(0, '#1d4ed8');
-    ribbon.addColorStop(0.25, '#f59e0b');
-    ribbon.addColorStop(0.5, '#7c3aed');
-    ribbon.addColorStop(0.75, '#ea580c');
-    ribbon.addColorStop(1, '#1d4ed8');
+    // 阶梯状看台暗影层次
+    for (let row = 0; row < 14; row++) {
+      const ry = 135 + row * 24;
+      ctx.fillStyle = row % 2 === 0 ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.22)';
+      ctx.fillRect(0, ry, 1024, 12);
+    }
+
+    // 环形发光 NBA 记分灯带（细腻克制，不抢球星主体）
+    const ribbon = ctx.createLinearGradient(0, 0, 1024, 0);
+    ribbon.addColorStop(0, '#1e3a8a');
+    ribbon.addColorStop(0.3, '#d97706');
+    ribbon.addColorStop(0.6, '#4338ca');
+    ribbon.addColorStop(1, '#1e3a8a');
     ctx.fillStyle = ribbon;
-    ctx.globalAlpha = 0.55;
-    ctx.fillRect(0, 232, 1024, 18);
-    ctx.fillRect(0, 358, 1024, 12);
+    ctx.globalAlpha = 0.48;
+    ctx.fillRect(0, 238, 1024, 9);
+    ctx.fillRect(0, 368, 1024, 6);
     ctx.globalAlpha = 1;
 
-    // 观众席虚化光点与手机闪光灯散景
-    for (let i = 0; i < 420; i++) {
+    // 细腻圆形观众席虚化散景（配合 repeat(4, 1) 呈完美正圆）
+    for (let i = 0; i < 280; i++) {
       const x = (i * 137.5) % 1024;
-      const y = 130 + ((i * 89) % 340);
-      const r = 1.5 + (i % 5) * 0.9;
-      const warm = i % 3 === 0 ? '254,240,138' : (i % 3 === 1 ? '147,197,253' : '255,255,255');
-      ctx.fillStyle = `rgba(${warm}, ${0.08 + (i % 7) * 0.045})`;
+      const y = 140 + ((i * 89) % 310);
+      const r = 1.6 + (i % 4) * 1.1;
+      const warm = i % 3 === 0 ? '254,240,138' : (i % 3 === 1 ? '147,197,253' : '248,250,252');
+      const g = ctx.createRadialGradient(x, y, 0.2, x, y, r * 2.2);
+      g.addColorStop(0, `rgba(${warm}, ${0.24 + (i % 5) * 0.06})`);
+      g.addColorStop(1, `rgba(${warm}, 0)`);
+      ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.arc(x, y, r * 2.2, 0, Math.PI * 2);
       ctx.fill();
     }
     const tex = new THREE.CanvasTexture(cv);
     tex.wrapS = THREE.RepeatWrapping;
+    tex.repeat.set(4, 1);
+    tex.encoding = THREE.sRGBEncoding;
     return tex;
   }
 
@@ -1034,6 +1049,7 @@ html, body {
 
     const tex = new THREE.CanvasTexture(cv);
     tex.anisotropy = 8;
+    tex.encoding = THREE.sRGBEncoding;
     return tex;
   }
 
@@ -1059,7 +1075,9 @@ html, body {
     ctx.beginPath();
     ctx.ellipse(256, 128, 120, 74, 0, 0, Math.PI * 2);
     ctx.stroke();
-    return new THREE.CanvasTexture(cv);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
   }
 
   function createJerseyTexture(player) {
@@ -1128,10 +1146,11 @@ html, body {
     const tex = new THREE.CanvasTexture(cv);
     tex.wrapS = THREE.RepeatWrapping;
     tex.anisotropy = 8;
+    tex.encoding = THREE.sRGBEncoding;
     return tex;
   }
 
-  // 1024x1024 高精细肖像级面部贴图（真实光影、五官细节、胡茬肌理）
+  // 1024x1024 高精细肖像级面部贴图（自然圆润发际线、真实光影、五官细节、胡茬肌理）
   function createFaceTexture(player) {
     const cv = document.createElement('canvas');
     cv.width = 1024; cv.height = 1024;
@@ -1141,47 +1160,34 @@ html, body {
     ctx.fillStyle = player.colors.skin;
     ctx.fillRect(0, 0, 1024, 1024);
 
-    // 柔和面部肤色渐变（T区微亮、两侧柔和阴影、双颊暖红润）
-    const tZone = ctx.createRadialGradient(fx, 490, 30, fx, 510, 260);
-    tZone.addColorStop(0, 'rgba(255,235,215,0.16)');
-    tZone.addColorStop(0.6, 'rgba(255,220,190,0.03)');
-    tZone.addColorStop(1, 'rgba(20,10,5,0.22)');
+    // 柔和面部肤色渐变（T区微亮、两侧柔和立体阴影）
+    const tZone = ctx.createRadialGradient(fx, 495, 35, fx, 515, 290);
+    tZone.addColorStop(0, 'rgba(255,235,215,0.14)');
+    tZone.addColorStop(0.62, 'rgba(255,220,190,0.02)');
+    tZone.addColorStop(1, 'rgba(20,10,5,0.20)');
     ctx.fillStyle = tZone;
     ctx.fillRect(0, 0, 1024, 1024);
 
-    // 头发与鬓角渐层（Fade 理发质感）
+    // 头发与自然圆弧发际线（无生硬矩形色块）
+    const hairTopY = player.id === 'lebron' ? 305 : (player.id === 'curry' ? 338 : 328);
     ctx.fillStyle = player.colors.hair;
-    ctx.fillRect(0, 0, 1024, 312);
-    // 皮肤额头弧度（按球星发际线微调）
-    ctx.fillStyle = player.colors.skin;
-    const hairlineY = player.id === 'lebron' ? 378 : (player.id === 'curry' ? 402 : 395);
     ctx.beginPath();
-    ctx.ellipse(fx, hairlineY, 196, 128, 0, Math.PI, Math.PI * 2);
+    ctx.moveTo(0, 0);
+    ctx.lineTo(1024, 0);
+    ctx.lineTo(1024, 620);
+    ctx.lineTo(800, 620);
+    ctx.quadraticCurveTo(735, 480, 695, hairTopY + 34);
+    ctx.quadraticCurveTo(fx, hairTopY - 22, 329, hairTopY + 34);
+    ctx.quadraticCurveTo(289, 480, 224, 620);
+    ctx.lineTo(0, 620);
+    ctx.closePath();
     ctx.fill();
 
-    // 两侧短寸鬓角渐变
-    const sideL = ctx.createLinearGradient(220, 0, 315, 0);
-    sideL.addColorStop(0, player.colors.hair);
-    sideL.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = sideL;
-    ctx.fillRect(0, 280, 315, 310);
-
-    const sideR = ctx.createLinearGradient(804, 0, 709, 0);
-    sideR.addColorStop(0, player.colors.hair);
-    sideR.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = sideR;
-    ctx.fillRect(709, 280, 315, 310);
-
-    // 后脑勺头发
-    ctx.fillStyle = player.colors.hair;
-    ctx.fillRect(0, 280, 200, 440);
-    ctx.fillRect(824, 280, 200, 440);
-
-    // 细微发丝颗粒
-    for (let i = 0; i < 2400; i++) {
+    // 细腻短发毛发肌理颗粒
+    for (let i = 0; i < 3000; i++) {
       const hx = (i * 173) % 1024;
-      const hy = (i * 71) % 300;
-      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.18)';
+      const hy = (i * 71) % (hairTopY - 12);
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.20)';
       ctx.fillRect(hx, hy, 3, 3);
     }
 
@@ -1324,6 +1330,7 @@ html, body {
 
     const tex = new THREE.CanvasTexture(cv);
     tex.anisotropy = 8;
+    tex.encoding = THREE.sRGBEncoding;
     return tex;
   }
 
@@ -1385,7 +1392,7 @@ html, body {
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.renderer.outputEncoding = THREE.sRGBEncoding;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.02;
+      this.renderer.toneMappingExposure = 0.94;
 
       this.container.innerHTML = '';
       this.container.appendChild(this.renderer.domElement);
@@ -1708,20 +1715,20 @@ html, body {
       hips.position.y = legLen;
       root.add(hips);
 
-      // 球裤腰胯（平滑塑形）
+      // 球裤腰胯（平滑贴合，无左右凸起台阶）
       const pelvisGeo = createMuscleLimbGeo([
-        [0.168 * b.shoulderWidth, -0.11],
-        [0.178 * b.shoulderWidth, -0.02],
-        [0.166 * b.shoulderWidth, 0.08],
-        [0.162 * b.shoulderWidth, 0.11]
-      ], 26, 0.68 * b.chestDepth);
+        [0.162 * b.shoulderWidth, -0.10],
+        [0.168 * b.shoulderWidth, -0.02],
+        [0.162 * b.shoulderWidth, 0.08],
+        [0.158 * b.shoulderWidth, 0.11]
+      ], 28, 0.66 * b.chestDepth);
       hips.add(tagMesh(new THREE.Mesh(pelvisGeo, shortsMat), 'torso'));
 
       const waistband = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.165 * b.shoulderWidth, 0.166 * b.shoulderWidth, 0.042, 26),
+        new THREE.CylinderGeometry(0.161 * b.shoulderWidth, 0.163 * b.shoulderWidth, 0.042, 28),
         trimMat
       );
-      waistband.scale.z = 0.68 * b.chestDepth;
+      waistband.scale.z = 0.66 * b.chestDepth;
       waistband.position.y = 0.098;
       hips.add(waistband);
 
@@ -1736,95 +1743,79 @@ html, body {
       chest.rotation.y = Math.PI;
       torso.add(chest);
 
-      // 平滑斜方肌 + 紧贴肩部的弧形球衣背心肩带
-      const traps = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.162 * b.shoulderWidth, 24, 18), skinMat), 'torso');
-      traps.scale.set(1.06, 0.34, 0.58 * b.chestDepth);
-      traps.position.y = torsoH - 0.005;
+      // 自然贴合肩颈斜方肌（无悬浮肩带环）
+      const traps = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.158 * b.shoulderWidth, 24, 18), skinMat), 'torso');
+      traps.scale.set(1.02, 0.30, 0.56 * b.chestDepth);
+      traps.position.y = torsoH - 0.010;
       torso.add(traps);
 
-      for (const side of [-1, 1]) {
-        const strapGeo = new THREE.TorusGeometry(0.085 * b.chestDepth, 0.028 * b.shoulderWidth, 12, 18, Math.PI * 0.92);
-        const strap = tagMesh(new THREE.Mesh(strapGeo, jerseySolidMat), 'torso');
-        strap.rotation.y = Math.PI / 2;
-        strap.rotation.z = side * 0.12;
-        strap.position.set(side * 0.135 * b.shoulderWidth, torsoH - 0.028, 0);
-        torso.add(strap);
-      }
-
-      // 肌肉颈部（胸锁乳突肌微锥形）
-      const neckGeo = createMuscleLimbGeo([[0.078, 0], [0.064, 0.06], [0.060, 0.13]], 20, 0.92);
+      // 肌肉颈部（无缝插入斜方肌与头部）
+      const neckGeo = createMuscleLimbGeo([[0.072, -0.02], [0.060, 0.06], [0.056, 0.14]], 22, 0.92);
       const neck = tagMesh(new THREE.Mesh(neckGeo, skinMat), 'head');
       neck.position.y = torsoH;
       torso.add(neck);
 
-      // 头部关节（雕塑化真头型 + 1024px 写实面孔）
+      // 头部关节（对称雕塑真头型 + 1024px 写实面孔，UV 与雕塑严格同轴）
       const head = new THREE.Group();
-      head.position.y = torsoH + 0.125;
+      head.position.y = torsoH + 0.122;
       torso.add(head);
 
       const faceTex = createFaceTexture(player);
       const faceMat = new THREE.MeshStandardMaterial({
         map: faceTex,
         bumpMap: this.skinBumpTex,
-        bumpScale: 0.002,
-        roughness: 0.44,
-        metalness: 0.03
+        bumpScale: 0.0018,
+        roughness: 0.48,
+        metalness: 0.02
       });
       const skull = tagMesh(new THREE.Mesh(createSculptedHeadGeo(player.id), faceMat), 'head');
-      skull.position.y = 0.125;
-      skull.rotation.y = -Math.PI / 2;
+      skull.position.y = 0.122;
       head.add(skull);
 
-      // 雕塑化鼻子（鼻梁 + 鼻尖圆润塑形）
-      const noseBridge = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.014, 0.044, 12), skinMat), 'head');
-      noseBridge.rotation.x = -0.22;
-      noseBridge.position.set(0, 0.128, 0.124);
+      // 雕塑化鼻子（鼻梁 + 鼻尖圆润贴合）
+      const noseBridge = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.0085, 0.013, 0.042, 12), skinMat), 'head');
+      noseBridge.rotation.x = -0.20;
+      noseBridge.position.set(0, 0.124, 0.120);
       head.add(noseBridge);
-      const noseTip = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.015, 12, 10), skinMat), 'head');
-      noseTip.scale.set(1.15, 0.85, 0.95);
-      noseTip.position.set(0, 0.108, 0.133);
+      const noseTip = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.0135, 12, 10), skinMat), 'head');
+      noseTip.scale.set(1.12, 0.84, 0.92);
+      noseTip.position.set(0, 0.105, 0.129);
       head.add(noseTip);
 
-      // 雕塑双耳
+      // 雕塑双耳（贴合头型两侧）
       for (const side of [-1, 1]) {
-        const ear = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 12), skinMat), 'head');
-        ear.scale.set(0.38, 1.05, 0.72);
-        ear.position.set(side * 0.118, 0.122, -0.004);
+        const ear = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 12), skinMat), 'head');
+        ear.scale.set(0.36, 1.02, 0.70);
+        ear.position.set(side * 0.114, 0.118, -0.004);
         head.add(ear);
       }
 
-      // 库里顶部微卷短发帽 / 詹姆斯立体胡须与发带
-      if (player.id === 'curry') {
-        const curlCap = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.128, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.42), hairMat), 'head');
-        curlCap.scale.set(0.92, 1.06, 0.99);
-        curlCap.position.set(0, 0.136, -0.004);
-        head.add(curlCap);
-      }
+      // 詹姆斯立体大胡须与发带
       if (col.beardStyle === 'full') {
         const beardMesh = tagMesh(
-          new THREE.Mesh(new THREE.SphereGeometry(0.121, 22, 16, 0, Math.PI * 2, Math.PI * 0.56, Math.PI * 0.44), beardMat),
+          new THREE.Mesh(new THREE.SphereGeometry(0.119, 24, 16, 0, Math.PI * 2, Math.PI * 0.58, Math.PI * 0.42), beardMat),
           'head'
         );
-        beardMesh.scale.set(0.93, 1.09, 1.04);
-        beardMesh.position.set(0, 0.114, 0.015);
+        beardMesh.scale.set(0.92, 1.07, 1.00);
+        beardMesh.position.set(0, 0.112, 0.012);
         head.add(beardMesh);
       }
       if (col.headband) {
         const band = new THREE.Mesh(
-          new THREE.TorusGeometry(0.121, 0.017, 12, 32),
+          new THREE.TorusGeometry(0.119, 0.016, 12, 32),
           new THREE.MeshStandardMaterial({ color: col.headband, roughness: 0.85 })
         );
         band.rotation.x = Math.PI / 2 - 0.12;
-        band.position.set(0, 0.188, 0.004);
+        band.position.set(0, 0.184, 0.004);
         head.add(band);
       }
 
       // 库里 3D 白色牙套
       const mouthguard = new THREE.Mesh(
-        new THREE.TorusGeometry(0.021, 0.0065, 10, 18, Math.PI * 1.15),
+        new THREE.TorusGeometry(0.020, 0.006, 10, 18, Math.PI * 1.15),
         new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.22 })
       );
-      mouthguard.position.set(0.032, 0.068, 0.128);
+      mouthguard.position.set(0.030, 0.066, 0.124);
       mouthguard.rotation.set(Math.PI / 2.2, 0.3, -0.35);
       mouthguard.visible = false;
       head.add(mouthguard);
@@ -1832,77 +1823,78 @@ html, body {
       // 詹姆斯 3D 金属皇冠
       const crown = new THREE.Group();
       const crownMat = new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.2, metalness: 0.88 });
-      crown.add(new THREE.Mesh(new THREE.CylinderGeometry(0.108, 0.102, 0.045, 18, 1, true), crownMat));
+      crown.add(new THREE.Mesh(new THREE.CylinderGeometry(0.106, 0.100, 0.045, 18, 1, true), crownMat));
       for (let i = 0; i < 6; i++) {
         const a = (i / 6) * Math.PI * 2;
-        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.072, 6), crownMat);
-        spike.position.set(Math.cos(a) * 0.102, 0.052, Math.sin(a) * 0.102);
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.021, 0.070, 6), crownMat);
+        spike.position.set(Math.cos(a) * 0.100, 0.052, Math.sin(a) * 0.100);
         crown.add(spike);
       }
-      crown.position.set(0, 0.28, 0);
+      crown.position.set(0, 0.275, 0);
       crown.visible = false;
       head.add(crown);
 
-      // 肌肉塑形双臂 + 五指仿真手掌
+      // 肌肉塑形双臂（无缝衔接三角肌/肘部/前臂 + 五指仿真手掌）
       const buildArm = (side) => {
         const zone = side < 0 ? 'armL' : 'armR';
         const sleeveColor = side < 0 ? col.sleeveL : col.sleeveR;
         const armMat = sleeveColor ? new THREE.MeshStandardMaterial({ color: sleeveColor, roughness: 0.78 }) : skinMat;
 
         const shoulder = new THREE.Group();
-        shoulder.position.set(side * (0.225 * b.shoulderWidth), torsoH - 0.052, 0);
+        shoulder.position.set(side * (0.194 * b.shoulderWidth), torsoH - 0.062, 0);
         torso.add(shoulder);
 
-        // 饱满三角肌
-        const deltoid = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.068 * b.armThick, 18, 16), skinMat), zone);
-        deltoid.scale.set(0.95, 1.12, 0.96);
+        // 饱满三角肌（与躯干侧肩自然嵌合，无悬浮缝隙）
+        const deltoid = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.066 * b.armThick, 20, 16), skinMat), zone);
+        deltoid.scale.set(0.94, 1.15, 0.94);
+        deltoid.position.set(-side * 0.012, 0.004, 0);
         shoulder.add(deltoid);
 
-        // 肱二头肌/肱三头肌曲线放样上臂
+        // 肱二头肌/肱三头肌曲线放样上臂（上下端微微嵌入关节球消除缝隙）
         const upperLen = 0.32 * b.armLength;
         const upperGeo = createMuscleLimbGeo([
-          [0.042 * b.armThick, -upperLen],
+          [0.045 * b.armThick, -upperLen - 0.010],
           [0.050 * b.armThick, -upperLen * 0.72],
-          [0.060 * b.armThick, -upperLen * 0.42],
+          [0.059 * b.armThick, -upperLen * 0.42],
           [0.058 * b.armThick, -upperLen * 0.12],
-          [0.052 * b.armThick, 0]
-        ], 20, 0.95);
+          [0.052 * b.armThick, 0.012]
+        ], 22, 0.96);
         shoulder.add(tagMesh(new THREE.Mesh(upperGeo, armMat), zone));
 
         const elbow = new THREE.Group();
         elbow.position.y = -upperLen;
         shoulder.add(elbow);
 
-        elbow.add(tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.043 * b.armThick, 14, 12), armMat), zone));
+        elbow.add(tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.047 * b.armThick, 16, 14), armMat), zone));
 
-        // 肌肉前臂（肘下饱满、手腕纤细）
+        // 肌肉前臂（无缝承接肘关节，手腕自然收细）
         const foreLen = 0.29 * b.armLength;
         const foreGeo = createMuscleLimbGeo([
-          [0.028 * b.armThick, -foreLen],
-          [0.036 * b.armThick, -foreLen * 0.65],
-          [0.047 * b.armThick, -foreLen * 0.28],
-          [0.043 * b.armThick, 0]
-        ], 20, 0.9);
+          [0.030 * b.armThick, -foreLen - 0.008],
+          [0.037 * b.armThick, -foreLen * 0.65],
+          [0.048 * b.armThick, -foreLen * 0.28],
+          [0.046 * b.armThick, 0.010]
+        ], 22, 0.94);
         elbow.add(tagMesh(new THREE.Mesh(foreGeo, armMat), zone));
 
         // 五指仿真手掌
         const hand = new THREE.Group();
-        hand.position.y = -foreLen - 0.022;
+        hand.position.y = -foreLen - 0.018;
         elbow.add(hand);
 
-        const palm = tagMesh(new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.072, 0.026), skinMat), zone);
+        const palm = tagMesh(new THREE.Mesh(new THREE.BoxGeometry(0.066, 0.070, 0.025), skinMat), zone);
         palm.position.y = -0.02;
         hand.add(palm);
 
         for (let fi = 0; fi < 4; fi++) {
-          const fLen = fi === 1 || fi === 2 ? 0.056 : 0.046;
+          const fLen = fi === 1 || fi === 2 ? 0.054 : 0.044;
           const finger = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.0055, fLen, 8), skinMat), zone);
-          finger.position.set((-1.5 + fi) * 0.017, -0.056 - fLen / 2, 0.008);
+          finger.position.set((-1.5 + fi) * 0.0165, -0.054 - fLen / 2, 0.008);
           finger.rotation.x = 0.25;
           hand.add(finger);
         }
-        const thumb = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.0085, 0.0065, 0.044, 8), skinMat), zone);
-        thumb.position.set(-side * 0.042, -0.024, 0.014);
+        const thumb = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.0082, 0.0062, 0.042, 8), skinMat), zone);
+        thumb.position.set(-side * 0.040, -0.024, 0.014);
         thumb.rotation.z = -side * 0.55;
         thumb.rotation.x = 0.2;
         hand.add(thumb);
@@ -1913,49 +1905,49 @@ html, body {
       const armL = buildArm(-1);
       const armR = buildArm(1);
 
-      // 肌肉塑形双腿 + 立体篮球鞋
+      // 肌肉塑形双腿（自然垂坠篮球短裤 + 无缝膝盖小腿 + 立体篮球鞋）
       const buildLeg = (side) => {
         const hip = new THREE.Group();
-        hip.position.set(side * (0.102 * b.shoulderWidth), -0.04, 0);
+        hip.position.set(side * (0.088 * b.shoulderWidth), -0.04, 0);
         hips.add(hip);
 
         const thighLen = 0.44 * b.legLength;
-        // 宽松飘逸篮球短裤管
+        // 自然收口篮球短裤管（与腰胯圆润过渡，无凸起方边）
         const shortsGeo = createMuscleLimbGeo([
-          [0.098 * b.legThick, -thighLen * 0.72],
-          [0.095 * b.legThick, -thighLen * 0.35],
-          [0.096 * b.legThick, 0]
-        ], 20, 0.92);
+          [0.090 * b.legThick, -thighLen * 0.72],
+          [0.091 * b.legThick, -thighLen * 0.35],
+          [0.086 * b.legThick, 0.02]
+        ], 22, 0.94);
         hip.add(tagMesh(new THREE.Mesh(shortsGeo, shortsMat), 'leg'));
 
         const legMat = col.tights ? new THREE.MeshStandardMaterial({ color: col.tights, roughness: 0.72 }) : skinMat;
         const lowerThighGeo = createMuscleLimbGeo([
-          [0.052 * b.legThick, -thighLen],
+          [0.054 * b.legThick, -thighLen - 0.010],
           [0.068 * b.legThick, -thighLen * 0.78],
-          [0.076 * b.legThick, -thighLen * 0.55]
-        ], 18, 0.96);
+          [0.075 * b.legThick, -thighLen * 0.52]
+        ], 20, 0.96);
         hip.add(tagMesh(new THREE.Mesh(lowerThighGeo, legMat), 'leg'));
 
         const knee = new THREE.Group();
         knee.position.y = -thighLen;
         hip.add(knee);
 
-        knee.add(tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.052 * b.legThick, 14, 12), legMat), 'leg'));
+        knee.add(tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.055 * b.legThick, 16, 14), legMat), 'leg'));
 
-        // 小腿腓肠肌曲线 + 球袜
+        // 小腿腓肠肌曲线 + 球袜（无缝连接膝盖）
         const shinLen = 0.42 * b.legLength;
         const calfGeo = createMuscleLimbGeo([
-          [0.036 * b.legThick, -shinLen * 0.70],
+          [0.038 * b.legThick, -shinLen * 0.70],
           [0.058 * b.legThick, -shinLen * 0.32],
-          [0.054 * b.legThick, -shinLen * 0.14],
-          [0.048 * b.legThick, 0]
-        ], 20, 0.96);
+          [0.055 * b.legThick, -shinLen * 0.14],
+          [0.053 * b.legThick, 0.012]
+        ], 22, 0.96);
         knee.add(tagMesh(new THREE.Mesh(calfGeo, legMat), 'leg'));
 
         const sockGeo = createMuscleLimbGeo([
-          [0.038 * b.legThick, -shinLen],
-          [0.037 * b.legThick, -shinLen * 0.84],
-          [0.041 * b.legThick, -shinLen * 0.66]
+          [0.039 * b.legThick, -shinLen - 0.01],
+          [0.038 * b.legThick, -shinLen * 0.84],
+          [0.042 * b.legThick, -shinLen * 0.65]
         ], 18, 0.98);
         knee.add(tagMesh(new THREE.Mesh(sockGeo, sockMat), 'leg'));
 
