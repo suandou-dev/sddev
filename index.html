@@ -90,6 +90,51 @@ html, body {
 
 .idle-layer {
   z-index: 1;
+  transition: opacity 0.18s ease, filter 0.18s ease;
+}
+
+.idle-layer.switching {
+  opacity: 0.45;
+  filter: blur(4px);
+}
+
+.stage-loading-pill {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 9;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(9, 13, 24, 0.84);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  color: #fef3c7;
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.stage-loading-pill.show {
+  opacity: 1;
+}
+
+.mini-spin {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #fbbf24;
+  animation: spin2k 0.65s linear infinite;
+}
+
+@keyframes spin2k {
+  to { transform: rotate(360deg); }
 }
 
 .action-layer {
@@ -696,10 +741,22 @@ html, body {
 
 </script>
 <script>
-// NBA 2K27 照片级实景互动舞台引擎（3D 裸眼景深视差镜头 + 精准身体热区触控 + 电影级运镜转场 + 实时粒子/镁粉/扣篮震屏/刷网特效）
+// NBA 2K27 照片级实景互动舞台引擎（国内极速多节点 CDN 加速 + 严格解码后原子切换防串图 + 智能分级队列预加载 + 3D 景深视差 + 粒子特效）
 (function (global) {
   function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
   function lerp(a, b, t) { return a + (b - a) * t; }
+
+  // 线上环境自动优先走国内极速 jsDelivr 边缘节点（比 github.io 快 20~50 倍），失败无缝回退本地相对路径
+  const IS_GH_PAGES = typeof location !== 'undefined' && /github\.io$/i.test(location.hostname);
+  const CDN_VER = 'v2k5';
+  function getCandidateUrls(relPath) {
+    if (!IS_GH_PAGES) return [relPath];
+    return [
+      `https://fastly.jsdelivr.net/gh/suandou-dev/sddev@main/${relPath}?${CDN_VER}`,
+      `https://gcore.jsdelivr.net/gh/suandou-dev/sddev@main/${relPath}?${CDN_VER}`,
+      `${relPath}?${CDN_VER}`
+    ];
+  }
 
   class NBA2K27Stage {
     constructor(container, callbacks = {}) {
@@ -708,10 +765,19 @@ html, body {
       this.players = global.NBA_PLAYERS;
       this.currentId = 'curry';
       this.zoneCycleMap = {};
-      this.imgCache = new Map();
       this.showHotspots = false;
 
-      // 3D 视差镜头状态（拖动 / 滑动 / 手机陀螺仪）
+      // 图像解码缓存 & 并发限流预加载队列（防止 4G 下并发抢带宽导致当前动作卡顿）
+      this.resolvedUrlMap = new Map(); // relPath -> 已解码可用的最终 URL
+      this.inflightMap = new Map();    // relPath -> Promise<string>
+      this.preloadQueue = [];
+      this.activePreloads = 0;
+
+      // 严格递增请求令牌（彻底杜绝切角色后还残存上一位球星画面的“串图”Bug！）
+      this.playerReqId = 0;
+      this.actionReqId = 0;
+
+      // 3D 视差镜头状态
       this.tiltX = 0;
       this.tiltY = 0;
       this.targetTiltX = 0;
@@ -721,7 +787,6 @@ html, body {
       this.flashColor = '255,255,255';
       this.elapsed = 0;
 
-      // 当前动作播放状态
       this.activeMove = null;
       this.moveTimer = null;
       this.particles = [];
@@ -742,6 +807,9 @@ html, body {
             <img class="stage-img action-layer" id="actionImg" alt="" draggable="false" />
             <div class="arena-vignette"></div>
             <div class="hotspot-layer" id="hotspotLayer"></div>
+            <div class="stage-loading-pill" id="stageLoadingPill">
+              <span class="mini-spin"></span><span id="stageLoadingText">正在加速加载画面...</span>
+            </div>
           </div>
         </div>
         <canvas class="vfx-canvas" id="vfxCanvas"></canvas>
@@ -751,6 +819,8 @@ html, body {
       this.idleImg = this.container.querySelector('#idleImg');
       this.actionImg = this.container.querySelector('#actionImg');
       this.hotspotLayer = this.container.querySelector('#hotspotLayer');
+      this.loadingPill = this.container.querySelector('#stageLoadingPill');
+      this.loadingText = this.container.querySelector('#stageLoadingText');
       this.canvas = this.container.querySelector('#vfxCanvas');
       this.ctx = this.canvas.getContext('2d');
       this.resizeCanvas();
@@ -767,26 +837,119 @@ html, body {
       this.h = h;
     }
 
-    preloadUrl(url) {
-      if (!url || this.imgCache.has(url)) return;
-      const im = new Image();
-      im.decoding = 'async';
-      im.src = url;
-      this.imgCache.set(url, im);
+    showLoadingPill(text) {
+      if (!this.loadingPill) return;
+      this.loadingText.textContent = text || '加载中...';
+      this.loadingPill.classList.add('show');
+    }
+
+    hideLoadingPill() {
+      if (this.loadingPill) this.loadingPill.classList.remove('show');
+    }
+
+    // 多节点高优先级图像加载并完成 GPU 解码，确保上屏瞬间零白屏、零串图
+    loadAndDecode(relPath, highPriority) {
+      if (this.resolvedUrlMap.has(relPath)) {
+        return Promise.resolve(this.resolvedUrlMap.get(relPath));
+      }
+      if (this.inflightMap.has(relPath)) {
+        return this.inflightMap.get(relPath);
+      }
+
+      const candidates = getCandidateUrls(relPath);
+      const promise = new Promise((resolve) => {
+        let idx = 0;
+        const tryOne = () => {
+          if (idx >= candidates.length) {
+            this.inflightMap.delete(relPath);
+            resolve(relPath);
+            return;
+          }
+          const url = candidates[idx++];
+          const im = new Image();
+          im.decoding = 'async';
+          if (highPriority && 'fetchPriority' in im) im.fetchPriority = 'high';
+          im.onload = () => {
+            const done = () => {
+              this.resolvedUrlMap.set(relPath, url);
+              this.inflightMap.delete(relPath);
+              resolve(url);
+            };
+            if (typeof im.decode === 'function') {
+              im.decode().then(done).catch(done);
+            } else {
+              done();
+            }
+          };
+          im.onerror = tryOne;
+          im.src = url;
+        };
+        tryOne();
+      });
+
+      this.inflightMap.set(relPath, promise);
+      return promise;
+    }
+
+    // 分级限流预加载（最多同时 2 条后台下载，不阻塞用户当前点击的球星或动作！）
+    schedulePreload(paths) {
+      for (const p of paths) {
+        if (!p || this.resolvedUrlMap.has(p) || this.preloadQueue.includes(p)) continue;
+        this.preloadQueue.push(p);
+      }
+      this.pumpPreloadQueue();
+    }
+
+    pumpPreloadQueue() {
+      while (this.activePreloads < 2 && this.preloadQueue.length > 0) {
+        const nextPath = this.preloadQueue.shift();
+        if (this.resolvedUrlMap.has(nextPath)) continue;
+        this.activePreloads++;
+        this.loadAndDecode(nextPath, false).finally(() => {
+          this.activePreloads--;
+          this.pumpPreloadQueue();
+        });
+      }
     }
 
     loadPlayer(id) {
       const p = this.players[id] || this.players.curry;
       this.currentId = p.id;
+      const reqId = ++this.playerReqId;
+      this.actionReqId++; // 立即作废前一位球星所有未完成的动作加载回调！
       this.stopAction(true);
-
-      this.preloadUrl(p.idleImg);
-      this.idleImg.src = p.idleImg;
-      this.backdropEl.style.backgroundImage = `url('${p.idleImg}')`;
-
-      // 后台静默预加载当前球星全部 10 个 2K27 动作画面，做到点击瞬切零等待
-      p.moves.forEach((m) => this.preloadUrl(m.img));
       this.renderHotspots(p);
+
+      // 如果新球星待机图未命中缓存，给个短暂加载提示，避免旧球星停留在屏幕让人误以为卡死
+      let pillTimer = null;
+      if (!this.resolvedUrlMap.has(p.idleImg)) {
+        this.idleImg.classList.add('switching');
+        pillTimer = setTimeout(() => {
+          if (reqId === this.playerReqId) this.showLoadingPill(`正在切换 #${p.number} ${p.shortName}...`);
+        }, 120);
+      }
+
+      this.loadAndDecode(p.idleImg, true).then((url) => {
+        clearTimeout(pillTimer);
+        if (reqId !== this.playerReqId) return; // 用户又切了别的球星，直接丢弃旧结果
+        this.hideLoadingPill();
+        this.idleImg.src = url;
+        this.idleImg.classList.remove('switching');
+        this.backdropEl.style.backgroundImage = `url('${url}')`;
+
+        // 优先级调度：1. 先预加载另外两位球星的待机图（切球星秒开） 2. 当前球星 10 个动作 3. 其余球星动作
+        const otherIdles = Object.values(this.players)
+          .filter((x) => x.id !== p.id)
+          .map((x) => x.idleImg);
+        const curMoves = p.moves.map((m) => m.img);
+        const otherMoves = Object.values(this.players)
+          .filter((x) => x.id !== p.id)
+          .flatMap((x) => x.moves.map((m) => m.img));
+
+        // 重置队列顺序，把当前球星最需要的放最前面
+        this.preloadQueue = [];
+        this.schedulePreload([...otherIdles, ...curMoves, ...otherMoves]);
+      });
     }
 
     renderHotspots(player) {
@@ -829,6 +992,7 @@ html, body {
         this.actionImg.style.transition = 'none';
         this.actionImg.classList.remove('active');
         this.actionImg.style.opacity = '';
+        this.actionImg.removeAttribute('src');
         void this.actionImg.offsetWidth;
         this.actionImg.style.transition = '';
       } else {
@@ -843,39 +1007,60 @@ html, body {
       if (!move) return;
 
       clearTimeout(this.moveTimer);
-      this.activeMove = move;
-      this.moveStartAt = performance.now();
+      const reqId = ++this.actionReqId;
+      const pReqId = this.playerReqId;
 
-      this.preloadUrl(move.img);
-      this.actionImg.src = move.img;
-      this.backdropEl.style.backgroundImage = `url('${move.img}')`;
+      // 先通知 UI 高亮当前点击按钮（给用户即时触觉/视觉反馈），但必须等目标动作图解码完毕再显影，彻底杜绝显示成上一位球星的旧图！
+      if (this.callbacks.onMoveLoading) this.callbacks.onMoveLoading(player, move);
 
-      // 重新触发 2K27 电影级推拉运镜（Ken Burns）
-      const kb = move.kb || [1.02, 1.11, 0, 0, 0, -2];
-      this.actionImg.style.setProperty('--s0', kb[0]);
-      this.actionImg.style.setProperty('--s1', kb[1]);
-      this.actionImg.style.setProperty('--x0', `${kb[2]}%`);
-      this.actionImg.style.setProperty('--y0', `${kb[3]}%`);
-      this.actionImg.style.setProperty('--x1', `${kb[4]}%`);
-      this.actionImg.style.setProperty('--y1', `${kb[5]}%`);
-      this.actionImg.style.setProperty('--dur', `${move.duration}s`);
+      let pillTimer = null;
+      if (!this.resolvedUrlMap.has(move.img)) {
+        pillTimer = setTimeout(() => {
+          if (reqId === this.actionReqId && pReqId === this.playerReqId) {
+            this.showLoadingPill(`加载 ${player.shortName} · ${move.name}...`);
+          }
+        }, 140);
+      }
 
-      this.actionImg.style.opacity = '';
-      this.actionImg.classList.remove('active');
-      void this.actionImg.offsetWidth;
-      this.actionImg.classList.add('active');
+      this.loadAndDecode(move.img, true).then((url) => {
+        clearTimeout(pillTimer);
+        // 严格防串图校验：如果加载期间用户切了球星或点了新动作，立即丢弃！
+        if (reqId !== this.actionReqId || pReqId !== this.playerReqId) return;
 
-      // 触发专属 2K27 特效与音效
-      this.triggerVFX(move.vfx, player.accent);
-      if (global.CourtSound && move.sfx) global.CourtSound.play(move.sfx);
-      if (this.callbacks.onMoveStart) this.callbacks.onMoveStart(player, move);
+        this.hideLoadingPill();
+        this.activeMove = move;
 
-      this.moveTimer = setTimeout(() => {
+        this.actionImg.src = url;
+        this.backdropEl.style.backgroundImage = `url('${url}')`;
+
+        const kb = move.kb || [1.02, 1.11, 0, 0, 0, -2];
+        this.actionImg.style.setProperty('--s0', kb[0]);
+        this.actionImg.style.setProperty('--s1', kb[1]);
+        this.actionImg.style.setProperty('--x0', `${kb[2]}%`);
+        this.actionImg.style.setProperty('--y0', `${kb[3]}%`);
+        this.actionImg.style.setProperty('--x1', `${kb[4]}%`);
+        this.actionImg.style.setProperty('--y1', `${kb[5]}%`);
+        this.actionImg.style.setProperty('--dur', `${move.duration}s`);
+
+        this.actionImg.style.opacity = '';
         this.actionImg.classList.remove('active');
-        this.backdropEl.style.backgroundImage = `url('${player.idleImg}')`;
-        this.activeMove = null;
-        if (this.callbacks.onMoveEnd) this.callbacks.onMoveEnd();
-      }, move.duration * 1000);
+        void this.actionImg.offsetWidth;
+        this.actionImg.classList.add('active');
+
+        this.triggerVFX(move.vfx, player.accent);
+        if (global.CourtSound && move.sfx) global.CourtSound.play(move.sfx);
+        if (this.callbacks.onMoveStart) this.callbacks.onMoveStart(player, move);
+
+        // 真正从动作图上屏那一刻才开始倒计时！
+        this.moveTimer = setTimeout(() => {
+          if (reqId !== this.actionReqId || pReqId !== this.playerReqId) return;
+          this.actionImg.classList.remove('active');
+          const idleUrl = this.resolvedUrlMap.get(player.idleImg) || player.idleImg;
+          this.backdropEl.style.backgroundImage = `url('${idleUrl}')`;
+          this.activeMove = null;
+          if (this.callbacks.onMoveEnd) this.callbacks.onMoveEnd();
+        }, move.duration * 1000);
+      });
     }
 
     triggerZone(zone) {
@@ -895,7 +1080,6 @@ html, body {
       const ny = ((clientY - rect.top) / rect.height) * 100;
       const player = this.players[this.currentId];
 
-      // 命中最近身体部位热区
       let bestZone = 'torso';
       let bestScore = Infinity;
       for (const h of player.hotspots) {
@@ -911,7 +1095,6 @@ html, body {
       this.triggerZone(bestZone);
     }
 
-    // ---------- 实时 2K27 粒子、镁粉、刷网、扣篮震屏与触控涟漪特效 ----------
     spawnRipple(x, y, color) {
       this.ripples.push({ x, y, r: 8, maxR: 62, alpha: 0.95, color: color || '#fbbf24' });
     }
@@ -1003,7 +1186,6 @@ html, body {
         if (moved < 12) {
           this.handleTapOnStage(e.clientX, e.clientY);
         } else {
-          // 松手后缓慢回正，保有弹性裸眼 3D 景深感
           setTimeout(() => {
             if (!dragging) {
               this.targetTiltX *= 0.35;
@@ -1013,7 +1195,6 @@ html, body {
         }
       });
 
-      // 桌面鼠标微视差悬停（不拖拽也有 2K 直播镜头跟随呼吸感）
       el.addEventListener('mousemove', (e) => {
         if (dragging) return;
         const nx = (e.clientX / this.w - 0.5) * 2;
@@ -1022,7 +1203,6 @@ html, body {
         this.targetTiltX = -ny * 3.2;
       });
 
-      // 移动端陀螺仪微视差（不强求权限，支持即自动生效）
       window.addEventListener('deviceorientation', (e) => {
         if (dragging || e.gamma == null || e.beta == null) return;
         this.targetTiltY = clamp(e.gamma * 0.25, -8, 8);
@@ -1040,7 +1220,6 @@ html, body {
         last = now;
         this.elapsed += dt;
 
-        // 柔和 3D 景深视差 + 手持 2K 直播镜头微呼吸 + 扣篮冲击震屏
         this.tiltX = lerp(this.tiltX, this.targetTiltX, 0.08);
         this.tiltY = lerp(this.tiltY, this.targetTiltY, 0.08);
         this.shakeEnergy = Math.max(0, this.shakeEnergy - dt * 2.4);
@@ -1054,11 +1233,9 @@ html, body {
           `translate3d(${(-this.tiltY * 1.4 + sx).toFixed(1)}px, ${(this.tiltX * 1.2 + breathY + sy).toFixed(1)}px, 0) ` +
           `rotateX(${this.tiltX.toFixed(2)}deg) rotateY(${this.tiltY.toFixed(2)}deg) scale(${breathS.toFixed(4)})`;
 
-        // 绘制 2D 实时粒子 / 镁粉 / 触控涟漪 / 闪光特效
         const ctx = this.ctx;
         ctx.clearRect(0, 0, this.w, this.h);
 
-        // 顶棚微弱体育馆体积光束呼吸
         const beamX = this.w * (0.5 + Math.sin(this.elapsed * 0.45) * 0.12);
         const beam = ctx.createRadialGradient(beamX, 0, 10, beamX, 0, this.h * 0.65);
         beam.addColorStop(0, 'rgba(255, 244, 214, 0.11)');
@@ -1066,14 +1243,12 @@ html, body {
         ctx.fillStyle = beam;
         ctx.fillRect(0, 0, this.w, this.h * 0.7);
 
-        // 动作瞬间曝光闪光
         if (this.flashAlpha > 0.005) {
           ctx.fillStyle = `rgba(${this.flashColor}, ${this.flashAlpha.toFixed(3)})`;
           ctx.fillRect(0, 0, this.w, this.h);
           this.flashAlpha = Math.max(0, this.flashAlpha - dt * 0.9);
         }
 
-        // 粒子更新
         for (let i = this.particles.length - 1; i >= 0; i--) {
           const pt = this.particles[i];
           pt.x += pt.vx;
@@ -1101,7 +1276,6 @@ html, body {
           ctx.restore();
         }
 
-        // 身体触控涟漪
         for (let i = this.ripples.length - 1; i >= 0; i--) {
           const rp = this.ripples[i];
           rp.r += 2.6;
@@ -1197,6 +1371,9 @@ html, body {
 
   function boot() {
     stage = new window.NBA2K27Stage($('viewport2k'), {
+      onMoveLoading(player, move) {
+        highlightMove(move.id);
+      },
       onMoveStart(player, move) {
         highlightMove(move.id);
         showActionBanner(player, move);
