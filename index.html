@@ -3,967 +3,516 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>互动小伙伴 · 2.5D 可互动人物网站</title>
+  <title>3D 球星互动球场 · 库里 / 杜兰特 / 詹姆斯</title>
   <style>
-:root {
-  --panel-bg: #111827;
-  --panel-card: rgba(255, 255, 255, 0.06);
-  --panel-border: rgba(255, 255, 255, 0.1);
-  --text-main: #f8fafc;
-  --text-sub: #94a3b8;
-  --accent: #3b82f6;
-  --accent-strong: #2563eb;
-}
-
-body.theme-light {
-  --panel-bg: #ffffff;
-  --panel-card: #f8fafc;
-  --panel-border: #e2e8f0;
-  --text-main: #0f172a;
-  --text-sub: #64748b;
-}
-
 * {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html, body {
+  width: 100%;
   height: 100%;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-  background: #0f172a;
-  color: var(--text-main);
+  height: 100dvh;
+  overflow: hidden;
+  background: #090d18;
+  color: #f8fafc;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", "Microsoft YaHei", sans-serif;
+  user-select: none;
+}
+
+.stage-wrap {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
   overflow: hidden;
 }
 
-.app-shell {
-  display: flex;
-  height: 100vh;
-  height: 100dvh;
-  width: 100vw;
-}
-
-/* 左侧互动舞台 */
-.stage-pane {
-  flex: 1;
-  position: relative;
-  min-width: 0;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  user-select: none;
-  touch-action: none;
-}
-
-#avatarCanvas {
+#viewport3d {
   width: 100%;
   height: 100%;
-  display: block;
+  touch-action: none;
+  cursor: grab;
 }
 
-/* 顶部悬浮 HUD */
-.hud-bar {
+#viewport3d:active {
+  cursor: grabbing;
+}
+
+/* 顶部悬浮导航：3 位球星切换 + 工具按钮 */
+.top-hud {
   position: absolute;
-  top: 18px;
-  left: 20px;
-  right: 20px;
+  top: 14px;
+  left: 14px;
+  right: 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+  z-index: 20;
   pointer-events: none;
-  z-index: 10;
 }
 
-.hud-bar > * {
+.top-hud > * {
   pointer-events: auto;
 }
 
-.profile-card {
-  background: rgba(15, 23, 42, 0.56);
+.player-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
   backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 16px;
-  padding: 10px 16px;
-  min-width: 220px;
-  cursor: pointer;
-  transition: transform 0.15s ease;
+  border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
-.profile-card:hover {
-  transform: translateY(-1px);
-}
-
-.theme-light .profile-card {
-  background: rgba(255, 255, 255, 0.82);
-  border-color: rgba(15, 23, 42, 0.1);
-}
-
-.profile-top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-
-.avatar-name {
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.rename-hint {
-  font-size: 12px;
-  opacity: 0.65;
-}
-
-.level-tag {
-  font-size: 11px;
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: rgba(59, 130, 246, 0.25);
-  color: #93c5fd;
-  font-weight: 600;
-}
-
-.theme-light .level-tag {
-  background: #dbeafe;
-  color: #1d4ed8;
-}
-
-.progress-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.progress-track {
-  flex: 1;
-  height: 6px;
-  border-radius: 999px;
-  background: rgba(148, 163, 184, 0.3);
-  overflow: hidden;
-}
-
-.progress-fill {
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #fb7185, #f43f5e);
-  transition: width 0.3s ease;
-}
-
-.affinity-points {
-  font-size: 12px;
-  font-weight: 600;
-  color: #fda4af;
-}
-
-.theme-light .affinity-points {
-  color: #e11d48;
-}
-
-.hud-tools {
-  display: flex;
-  gap: 8px;
-}
-
-.hud-btn {
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(15, 23, 42, 0.56);
-  backdrop-filter: blur(12px);
-  color: #f8fafc;
-  padding: 9px 14px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s ease, transform 0.15s ease;
-}
-
-.hud-btn:hover {
-  transform: translateY(-1px);
-  background: rgba(30, 41, 59, 0.8);
-}
-
-.theme-light .hud-btn {
-  background: rgba(255, 255, 255, 0.86);
-  border-color: rgba(15, 23, 42, 0.1);
-  color: #0f172a;
-}
-
-/* 角色台词气泡 */
-.speech-bubble {
-  position: absolute;
-  top: 98px;
-  left: 50%;
-  transform: translateX(-50%) translateY(8px);
-  max-width: min(82%, 440px);
-  padding: 12px 20px;
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.95);
-  color: #1e293b;
-  font-size: 14px;
-  line-height: 1.5;
-  font-weight: 500;
-  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.22);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.25s ease, transform 0.25s ease;
-  z-index: 12;
-}
-
-.speech-bubble.show {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
-}
-
-/* 舞台底部动作按钮条 */
-.stage-footer {
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 16px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  z-index: 10;
-  pointer-events: none;
-}
-
-.stage-hint {
-  padding: 5px 14px;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.36);
-  color: rgba(248, 250, 252, 0.85);
-  font-size: 12px;
-}
-
-.theme-light .stage-hint {
-  background: rgba(255, 255, 255, 0.78);
-  color: #475569;
-}
-
-.action-bar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  pointer-events: auto;
-}
-
-.action-btn {
+.player-tab {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 7px 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(15, 23, 42, 0.56);
-  backdrop-filter: blur(10px);
-  color: #f1f5f9;
-  font-size: 13px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.action-btn:hover {
-  transform: translateY(-2px);
-  border-color: #60a5fa;
-}
-
-.action-btn.active {
-  background: var(--accent-strong);
-  border-color: var(--accent);
-  color: #ffffff;
-}
-
-.theme-light .action-btn {
-  background: rgba(255, 255, 255, 0.88);
-  border-color: rgba(15, 23, 42, 0.12);
-  color: #1e293b;
-}
-
-.theme-light .action-btn.active {
-  background: var(--accent-strong);
-  color: #ffffff;
-}
-
-/* 右侧互动 & 换装侧栏 */
-.side-pane {
-  width: 380px;
-  height: 100%;
-  background: var(--panel-bg);
-  border-left: 1px solid var(--panel-border);
-  display: flex;
-  flex-direction: column;
-  z-index: 20;
-}
-
-.tab-bar {
-  display: flex;
-  padding: 12px 14px;
-  gap: 8px;
-  border-bottom: 1px solid var(--panel-border);
-}
-
-.tab-btn {
-  flex: 1;
-  padding: 10px 12px;
-  border: none;
-  border-radius: 12px;
-  background: transparent;
-  color: var(--text-sub);
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.tab-btn.active {
-  background: rgba(59, 130, 246, 0.18);
-  color: var(--accent);
-}
-
-.panel-body {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  padding: 14px;
-  gap: 12px;
-}
-
-.panel-body.hidden {
-  display: none;
-}
-
-/* 聊天面板 */
-.chat-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 12px;
-  color: var(--text-sub);
-}
-
-.link-btn {
-  border: none;
-  background: transparent;
-  color: var(--text-sub);
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.link-btn:hover {
-  color: var(--accent);
-}
-
-.chat-log {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-right: 4px;
-}
-
-.msg-row {
-  display: flex;
-  flex-direction: column;
-  max-width: 86%;
-}
-
-.msg-user {
-  align-self: flex-end;
-  align-items: flex-end;
-}
-
-.msg-bot {
-  align-self: flex-start;
-  align-items: flex-start;
-}
-
-.msg-bubble {
-  padding: 10px 14px;
-  border-radius: 14px;
-  font-size: 13.5px;
-  line-height: 1.5;
-  word-break: break-word;
-}
-
-.msg-user .msg-bubble {
-  background: linear-gradient(135deg, #3b82f6, #2563eb);
-  color: #ffffff;
-  border-bottom-right-radius: 4px;
-}
-
-.msg-bot .msg-bubble {
-  background: var(--panel-card);
-  border: 1px solid var(--panel-border);
-  color: var(--text-main);
-  border-bottom-left-radius: 4px;
-}
-
-.msg-time {
-  font-size: 11px;
-  color: var(--text-sub);
-  margin-top: 3px;
-}
-
-.quick-chats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.quick-pill {
-  padding: 5px 11px;
-  border-radius: 999px;
-  border: 1px solid rgba(59, 130, 246, 0.25);
-  background: rgba(59, 130, 246, 0.12);
-  color: #60a5fa;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.theme-light .quick-pill {
-  background: #eff6ff;
-  color: #2563eb;
-}
-
-.quick-pill:hover {
-  background: rgba(59, 130, 246, 0.25);
-}
-
-.chat-input-row {
-  display: flex;
-  gap: 8px;
-}
-
-.chat-input {
-  flex: 1;
-  height: 40px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid var(--panel-border);
-  background: var(--panel-card);
-  color: var(--text-main);
-  font-size: 13.5px;
-  outline: none;
-}
-
-.chat-input:focus {
-  border-color: var(--accent);
-}
-
-.send-btn {
-  height: 40px;
-  padding: 0 18px;
   border: none;
   border-radius: 999px;
-  background: linear-gradient(135deg, #3b82f6, #2563eb);
-  color: #ffffff;
-  font-size: 13.5px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-/* 换装面板 */
-.wardrobe-scroll {
-  flex: 1;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.wardrobe-group-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-sub);
-  margin-bottom: 10px;
-}
-
-.swatch-grid {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 8px;
-}
-
-.swatch-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 4px;
-  border-radius: 12px;
-  border: 1.5px solid var(--panel-border);
-  background: var(--panel-card);
-  color: var(--text-main);
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.swatch-card.selected {
-  border-color: var(--accent);
-  background: rgba(59, 130, 246, 0.16);
-}
-
-.swatch-dot {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.35);
-}
-
-.swatch-name {
-  font-size: 11px;
-}
-
-.tag-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.tag-pill {
   padding: 8px 14px;
-  border-radius: 999px;
-  border: 1.5px solid var(--panel-border);
-  background: var(--panel-card);
-  color: var(--text-main);
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.tag-pill.selected {
-  border-color: var(--accent);
-  background: rgba(59, 130, 246, 0.2);
-  color: var(--accent);
-  font-weight: 600;
-}
-
-.reset-btn {
-  width: 100%;
-  padding: 10px;
-  border-radius: 12px;
-  border: 1px dashed var(--panel-border);
   background: transparent;
-  color: var(--text-sub);
-  font-size: 13px;
+  color: #cbd5e1;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.player-tab .num {
+  font-size: 11px;
+  opacity: 0.78;
+}
+
+.player-tab.active {
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(234, 88, 12, 0.4);
+}
+
+.top-tools {
+  display: flex;
+  gap: 6px;
+}
+
+.tool-btn {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(12px);
+  color: #f1f5f9;
+  border-radius: 999px;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
   cursor: pointer;
 }
 
-.reset-btn:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+.tool-btn:hover {
+  background: rgba(30, 41, 59, 0.9);
 }
 
-/* Toast 提示 */
-.toast {
-  position: fixed;
-  top: 22px;
+/* 顶部转播风格动作提示牌（非聊天气泡） */
+.action-banner {
+  position: absolute;
+  top: 72px;
   left: 50%;
-  transform: translateX(-50%) translateY(-16px);
-  padding: 10px 20px;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.9);
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 600;
+  transform: translateX(-50%) translateY(-8px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 18px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.82);
+  backdrop-filter: blur(12px);
+  border-left: 4px solid #f59e0b;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4);
   opacity: 0;
   pointer-events: none;
-  transition: all 0.25s ease;
-  z-index: 99;
+  transition: all 0.22s ease;
+  z-index: 18;
+  white-space: nowrap;
 }
 
-.toast.show {
+.action-banner.show {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
 
-/* 昵称修改弹窗（兼容微信内置浏览器与移动端） */
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(2, 6, 23, 0.55);
-  backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 90;
-  padding: 20px;
+.banner-player {
+  font-size: 12px;
+  font-weight: 700;
+  color: #fbbf24;
 }
 
-.modal-backdrop.hidden {
+.banner-move {
+  font-size: 15px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.banner-zone {
+  font-size: 11px;
+  color: #94a3b8;
+  padding-left: 6px;
+  border-left: 1px solid rgba(148, 163, 184, 0.3);
+}
+
+/* 底部动作面板：球员信息 + 10 个动作横滑列表 */
+.bottom-dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 12px 14px calc(14px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(9, 13, 24, 0) 0%, rgba(9, 13, 24, 0.88) 32%, rgba(9, 13, 24, 0.96) 100%);
+  z-index: 20;
+}
+
+.dock-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 0 4px;
+}
+
+.player-meta {
+  font-size: 13px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.touch-guide {
+  font-size: 11.5px;
+  color: #94a3b8;
+}
+
+.move-list {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+
+.move-list::-webkit-scrollbar {
   display: none;
 }
 
-.modal-box {
-  width: 100%;
-  max-width: 340px;
-  background: var(--panel-bg);
-  border: 1px solid var(--panel-border);
-  border-radius: 18px;
-  padding: 20px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
-}
-
-.modal-title {
-  font-size: 16px;
-  font-weight: 700;
-  margin-bottom: 12px;
-}
-
-.modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 14px;
-}
-
-.modal-cancel {
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid var(--panel-border);
-  background: transparent;
-  color: var(--text-sub);
+.move-chip {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(30, 41, 59, 0.78);
+  color: #f1f5f9;
   font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
+  transition: all 0.15s ease;
 }
 
-/* 移动端自适应 */
-@media (max-width: 860px) {
-  .app-shell {
-    flex-direction: column;
+.move-chip:hover {
+  border-color: #f59e0b;
+  transform: translateY(-2px);
+}
+
+.move-chip.playing {
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  border-color: #fbbf24;
+  color: #ffffff;
+}
+
+.move-idx {
+  width: 18px;
+  height: 18px;
+  line-height: 18px;
+  text-align: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 11px;
+}
+
+.move-zone {
+  font-size: 10.5px;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+.move-chip.playing .move-zone {
+  color: #fef3c7;
+}
+
+/* 加载遮罩 */
+.loading-mask {
+  position: fixed;
+  inset: 0;
+  background: #090d18;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  z-index: 50;
+  font-size: 14px;
+  color: #cbd5e1;
+}
+
+.loading-mask.hidden {
+  display: none;
+}
+
+.spinner {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.15);
+  border-top-color: #f59e0b;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 640px) {
+  .top-hud {
+    flex-wrap: wrap;
+    top: 10px;
+    left: 10px;
+    right: 10px;
   }
-  .stage-pane {
-    height: 55vh;
-    height: 55dvh;
-    flex: none;
+  .player-tab {
+    padding: 6px 10px;
+    font-size: 12.5px;
   }
-  .side-pane {
-    width: 100%;
-    height: 45vh;
-    height: 45dvh;
-    border-left: none;
-    border-top: 1px solid var(--panel-border);
-  }
-  .stage-hint {
-    display: none;
-  }
-  .action-btn {
-    padding: 5px 10px;
+  .tool-btn {
+    padding: 6px 10px;
     font-size: 12px;
+  }
+  .dock-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  .banner-zone {
+    display: none;
   }
 }
 
 </style>
 </head>
-<body class="theme-dark">
-  <div class="app-shell">
-    <!-- 左侧主互动舞台 -->
-    <main class="stage-pane">
-      <div class="hud-bar">
-        <div class="profile-card" id="profileCard" title="点击修改角色昵称">
-          <div class="profile-top">
-            <span class="avatar-name" id="avatarName">小星</span>
-            <span class="rename-hint">✎</span>
-            <span class="level-tag" id="levelTag">Lv.1 初次见面</span>
-          </div>
-          <div class="progress-row">
-            <div class="progress-track">
-              <div class="progress-fill" id="progressFill" style="width: 0%;"></div>
-            </div>
-            <span class="affinity-points" id="affinityPoints">❤ 0</span>
-          </div>
-        </div>
-
-        <div class="hud-tools">
-          <button type="button" class="hud-btn" id="btnSound">🔊 音效</button>
-          <button type="button" class="hud-btn" id="btnSnap">📸 截图</button>
-        </div>
+<body>
+  <div class="stage-wrap">
+    <!-- 顶部 3 球星切换与工具 -->
+    <header class="top-hud">
+      <div class="player-tabs" id="playerTabs"></div>
+      <div class="top-tools">
+        <button type="button" class="tool-btn" id="btnSound">🔊 音效</button>
+        <button type="button" class="tool-btn" id="btnResetCam">↺ 视角</button>
       </div>
+    </header>
 
-      <div class="speech-bubble" id="speechBubble">
-        <span id="speechText"></span>
-      </div>
-
-      <canvas id="avatarCanvas"></canvas>
-
-      <div class="stage-footer">
-        <div class="stage-hint">👆 移动鼠标眼神跟随 · 点击摸头 / 戳脸 / 戳身体 · 连点 5 下有彩蛋</div>
-        <div class="action-bar" id="actionBar"></div>
-      </div>
-    </main>
-
-    <!-- 右侧聊天 & 换装面板 -->
-    <aside class="side-pane">
-      <div class="tab-bar">
-        <button type="button" class="tab-btn active" data-tab="chat">💬 互动聊天</button>
-        <button type="button" class="tab-btn" data-tab="wardrobe">🎨 造型换装</button>
-      </div>
-
-      <!-- 聊天页 -->
-      <section class="panel-body" id="panelChat">
-        <div class="chat-toolbar">
-          <span>本地实时互动（自动保存记录）</span>
-          <button type="button" class="link-btn" id="btnClearChat">清空记录</button>
-        </div>
-
-        <div class="chat-log" id="chatLog"></div>
-
-        <div class="quick-chats" id="quickChats"></div>
-
-        <div class="chat-input-row">
-          <input type="text" class="chat-input" id="chatInput" placeholder="跟小星说句话吧..." autocomplete="off" />
-          <button type="button" class="send-btn" id="btnSend">发送</button>
-        </div>
-      </section>
-
-      <!-- 换装页 -->
-      <section class="panel-body hidden" id="panelWardrobe">
-        <div class="wardrobe-scroll">
-          <div>
-            <div class="wardrobe-group-title">发色</div>
-            <div class="swatch-grid" id="hairSwatches"></div>
-          </div>
-
-          <div>
-            <div class="wardrobe-group-title">服装配色</div>
-            <div class="swatch-grid" id="outfitSwatches"></div>
-          </div>
-
-          <div>
-            <div class="wardrobe-group-title">头饰 / 配饰</div>
-            <div class="tag-grid" id="accessoryTags"></div>
-          </div>
-
-          <div>
-            <div class="wardrobe-group-title">背景场景</div>
-            <div class="tag-grid" id="sceneTags"></div>
-          </div>
-
-          <button type="button" class="reset-btn" id="btnResetStyle">↺ 恢复默认造型</button>
-        </div>
-      </section>
-    </aside>
-  </div>
-
-  <div class="modal-backdrop hidden" id="renameModal">
-    <div class="modal-box">
-      <div class="modal-title">修改角色昵称</div>
-      <input type="text" class="chat-input" id="renameInput" maxlength="10" placeholder="输入新名字（如：小星）" style="width: 100%;" />
-      <div class="modal-actions">
-        <button type="button" class="modal-cancel" id="btnRenameCancel">取消</button>
-        <button type="button" class="send-btn" id="btnRenameOk" style="height: 36px;">确定</button>
-      </div>
+    <!-- 动作指示牌 -->
+    <div class="action-banner" id="actionBanner">
+      <span class="banner-player" id="bannerPlayer"></span>
+      <span class="banner-move" id="bannerMove"></span>
+      <span class="banner-zone" id="bannerZone"></span>
     </div>
+
+    <!-- 全屏 3D 球场舞台 -->
+    <div id="viewport3d"></div>
+
+    <!-- 底部 10 动作触发条 -->
+    <footer class="bottom-dock">
+      <div class="dock-header">
+        <span class="player-meta" id="playerMeta"></span>
+        <span class="touch-guide">👆 点击人物头部/躯干/手臂/腿部/篮球触发动作 · 拖动 360° 旋转视角</span>
+      </div>
+      <div class="move-list" id="moveList"></div>
+    </footer>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <div class="loading-mask" id="loadingMask">
+    <div class="spinner"></div>
+    <div id="loadingText">正在加载 3D 球场与球星模型...</div>
+  </div>
 
+  <!-- 业务模块 -->
   <script>
-// 角色配置、动作词库、好感度系统与本地对话回复
+// 三位球星模型配置与各自 10 个专属球场动作定义（共 30 个动作）
 (function (global) {
-  const HAIR_PRESETS = [
-    { id: 'navy', name: '夜空蓝', main: '#2c3e68', shade: '#1c2845', highlight: '#6384c9' },
-    { id: 'sakura', name: '樱花粉', main: '#e78fa8', shade: '#c46683', highlight: '#ffd1df' },
-    { id: 'caramel', name: '奶茶棕', main: '#8a5a44', shade: '#5e3a29', highlight: '#c99377' },
-    { id: 'silver', name: '星光银', main: '#aeb8cc', shade: '#7b879e', highlight: '#eef3ff' },
-    { id: 'mint', name: '薄荷青', main: '#4aa89b', shade: '#2d756b', highlight: '#9de5da' }
-  ];
-
-  const OUTFIT_PRESETS = [
-    { id: 'academy', name: '学院蓝', main: '#3b82f6', shade: '#1d4ed8', collar: '#ffffff', accent: '#facc15' },
-    { id: 'sunset', name: '元气橙', main: '#f97316', shade: '#c2410c', collar: '#fff7ed', accent: '#fef08a' },
-    { id: 'cream', name: '奶白毛衣', main: '#f1e7db', shade: '#d4c3b0', collar: '#8a5a44', accent: '#f472b6' },
-    { id: 'dark', name: '酷黑卫衣', main: '#334155', shade: '#1e293b', collar: '#94a3b8', accent: '#38bdf8' },
-    { id: 'lavender', name: '香芋紫', main: '#8b5cf6', shade: '#6d28d9', collar: '#f5f3ff', accent: '#fda4af' }
-  ];
-
-  const ACCESSORY_PRESETS = [
-    { id: 'catEars', name: '猫耳发箍' },
-    { id: 'bow', name: '蝴蝶结' },
-    { id: 'crown', name: '小皇冠' },
-    { id: 'glasses', name: '圆框眼镜' },
-    { id: 'none', name: '无配饰' }
-  ];
-
-  const SCENE_PRESETS = [
-    { id: 'night', name: '星空夜色', top: '#0f172a', bottom: '#1e293b', starColor: 'rgba(255,255,255,0.68)', dark: true },
-    { id: 'sky', name: '温暖晴空', top: '#bae6fd', bottom: '#eff6ff', starColor: 'rgba(255,255,255,0.85)', dark: false },
-    { id: 'sakura', name: '樱花微风', top: '#fce7f3', bottom: '#fff1f2', starColor: 'rgba(244,114,182,0.58)', dark: false },
-    { id: 'minimal', name: '极简纯白', top: '#f1f5f9', bottom: '#ffffff', starColor: 'rgba(148,163,184,0.35)', dark: false }
-  ];
-
-  const QUICK_ACTIONS = [
-    { id: 'happy', label: '开心', icon: '😊' },
-    { id: 'shy', label: '害羞', icon: '😳' },
-    { id: 'wave', label: '打招呼', icon: '👋' },
-    { id: 'jump', label: '蹦跳', icon: '✨' },
-    { id: 'surprised', label: '惊讶', icon: '😮' },
-    { id: 'think', label: '思考', icon: '🤔' },
-    { id: 'sleepy', label: '犯困', icon: '😴' }
-  ];
-
-  const QUICK_CHATS = [
-    '你好呀',
-    '摸摸头',
-    '今天有点累',
-    '夸夸我',
-    '讲个笑话',
-    '一起加油'
-  ];
-
-  const ZONE_REACTIONS = {
-    head: {
-      mood: 'happy',
-      affinityDelta: 3,
-      particle: 'heart',
-      sound: 'happy',
-      lines: [
-        '诶嘿嘿，摸头好舒服呀～',
-        '发型要被你揉乱啦，不过原谅你！',
-        '再多摸两下，元气直接满格！',
-        '呜哇，头顶暖暖的～'
+  const PLAYERS = {
+    curry: {
+      id: 'curry',
+      name: '史蒂芬·库里',
+      shortName: '库里',
+      number: '30',
+      team: 'WARRIORS',
+      lastName: 'CURRY',
+      tag: '金州勇士 · #30',
+      heightText: '1.88m 灵巧控卫',
+      // 身材比例与外观
+      build: {
+        heightScale: 0.95,
+        shoulderWidth: 0.96,
+        chestDepth: 0.95,
+        armLength: 0.98,
+        armThick: 0.92,
+        legLength: 0.97,
+        legThick: 0.95
+      },
+      colors: {
+        skin: '#c88c64',
+        hair: '#221814',
+        beard: '#2b1e18',
+        beardStyle: 'trimmed', // 络腮短胡
+        jerseyMain: '#1D428A',
+        jerseyTrim: '#FFC72C',
+        jerseyText: '#FFC72C',
+        shortsMain: '#1D428A',
+        shortsTrim: '#FFC72C',
+        sleeveL: '#111827',
+        sleeveR: null,
+        tights: null,
+        headband: null,
+        shoeMain: '#ffffff',
+        shoeAccent: '#1D428A'
+      },
+      moves: [
+        { id: 'curry_logo3', name: '超远三分', zone: 'armR', zoneLabel: '右手/篮球', duration: 2.3, sfx: 'swish' },
+        { id: 'curry_mouthguard', name: '嚼牙套', zone: 'head', zoneLabel: '头部', duration: 2.6, sfx: 'click' },
+        { id: 'curry_nightnight', name: '晚安安', zone: 'head', zoneLabel: '头部', duration: 2.7, sfx: 'cheer' },
+        { id: 'curry_crossover', name: '变向运球', zone: 'armL', zoneLabel: '左手/篮球', duration: 2.4, sfx: 'dribble' },
+        { id: 'curry_stepback', name: '撤步三分', zone: 'leg', zoneLabel: '腿部', duration: 2.5, sfx: 'swish' },
+        { id: 'curry_lookaway', name: '回头不看球', zone: 'armR', zoneLabel: '右手', duration: 2.8, sfx: 'swish' },
+        { id: 'curry_shimmy', name: '抖肩庆祝', zone: 'torso', zoneLabel: '躯干', duration: 2.4, sfx: 'cheer' },
+        { id: 'curry_floater', name: '高打板抛投', zone: 'ball', zoneLabel: '篮球', duration: 2.2, sfx: 'swish' },
+        { id: 'curry_flop', name: '假摔造犯规', zone: 'torso', zoneLabel: '躯干', duration: 2.9, sfx: 'whistle' },
+        { id: 'curry_ringme', name: '指戒指庆祝', zone: 'armL', zoneLabel: '左手', duration: 2.4, sfx: 'cheer' }
       ]
     },
-    cheek: {
-      mood: 'shy',
-      affinityDelta: 2,
-      particle: 'sparkle',
-      sound: 'poke',
-      lines: [
-        '喂！干嘛突然戳我脸蛋呀！',
-        '脸颊不是棉花糖啦，别一直戳～',
-        '呜…再戳我就要脸红冒烟了！',
-        '被戳到咯，你是不是正在摸鱼呀？'
+
+    durant: {
+      id: 'durant',
+      name: '凯文·杜兰特',
+      shortName: '杜兰特',
+      number: '35',
+      team: 'SUNS',
+      lastName: 'DURANT',
+      tag: '菲尼克斯 · #35',
+      heightText: '2.11m 死神长臂',
+      build: {
+        heightScale: 1.07,
+        shoulderWidth: 0.94,
+        chestDepth: 0.88,
+        armLength: 1.18,
+        armThick: 0.84,
+        legLength: 1.12,
+        legThick: 0.85
+      },
+      colors: {
+        skin: '#7b4b32',
+        hair: '#171412',
+        beard: '#1c1714',
+        beardStyle: 'goatee', // 山羊胡
+        jerseyMain: '#1D1160',
+        jerseyTrim: '#E56020',
+        jerseyText: '#FFFFFF',
+        shortsMain: '#1D1160',
+        shortsTrim: '#E56020',
+        sleeveL: null,
+        sleeveR: null,
+        tights: '#111827',
+        headband: null,
+        shoeMain: '#E56020',
+        shoeAccent: '#1D1160'
+      },
+      moves: [
+        { id: 'kd_pullup', name: '死神干拔', zone: 'armR', zoneLabel: '右手/篮球', duration: 2.3, sfx: 'swish' },
+        { id: 'kd_crossover', name: '大幅体前变向', zone: 'armL', zoneLabel: '左手/篮球', duration: 2.4, sfx: 'dribble' },
+        { id: 'kd_fadeaway', name: '金鸡独立后仰', zone: 'leg', zoneLabel: '腿部', duration: 2.5, sfx: 'swish' },
+        { id: 'kd_ft_shimmy', name: '罚球前抖肩', zone: 'torso', zoneLabel: '躯干', duration: 2.5, sfx: 'dribble' },
+        { id: 'kd_midrange', name: '无解急停中投', zone: 'ball', zoneLabel: '篮球', duration: 2.3, sfx: 'swish' },
+        { id: 'kd_dunk', name: '长臂死亡隔扣', zone: 'torso', zoneLabel: '躯干', duration: 2.4, sfx: 'dunk' },
+        { id: 'kd_scratch', name: '标志性挠头', zone: 'head', zoneLabel: '头部', duration: 2.3, sfx: 'click' },
+        { id: 'kd_reaper', name: '死神收割庆祝', zone: 'head', zoneLabel: '头部', duration: 2.5, sfx: 'cheer' },
+        { id: 'kd_flop', name: '夸张假摔倒地', zone: 'leg', zoneLabel: '腿部', duration: 2.9, sfx: 'whistle' },
+        { id: 'kd_handsout', name: '摊手抱怨裁判', zone: 'armL', zoneLabel: '左手', duration: 2.4, sfx: 'whistle' }
       ]
     },
-    body: {
-      mood: 'wave',
-      affinityDelta: 2,
-      particle: 'star',
-      sound: 'wave',
-      lines: [
-        '嗨！有什么事需要我陪你吗？',
-        '我在呢我在呢，随时待命！',
-        '哈哈好痒呀，别挠啦～',
-        '收到信号！今天也要元气满满哦！'
-      ]
-    },
-    dizzy: {
-      mood: 'surprised',
-      affinityDelta: 1,
-      particle: 'star',
-      sound: 'dizzy',
-      lines: [
-        '等等等等！点太快啦，我头都要转晕了！',
-        '饶命啊，这手速是练过的吧！',
-        '呜哇哇，眼冒金星啦～'
+
+    lebron: {
+      id: 'lebron',
+      name: '勒布朗·詹姆斯',
+      shortName: '詹姆斯',
+      number: '23',
+      team: 'LAKERS',
+      lastName: 'JAMES',
+      tag: '洛杉矶湖人 · #23',
+      heightText: '2.06m 强壮重锋',
+      build: {
+        heightScale: 1.04,
+        shoulderWidth: 1.20,
+        chestDepth: 1.18,
+        armLength: 1.05,
+        armThick: 1.18,
+        legLength: 1.03,
+        legThick: 1.16
+      },
+      colors: {
+        skin: '#76452c',
+        hair: '#171412',
+        beard: '#141110',
+        beardStyle: 'full', // 招牌浓密大胡子
+        jerseyMain: '#FDB927',
+        jerseyTrim: '#552583',
+        jerseyText: '#552583',
+        shortsMain: '#FDB927',
+        shortsTrim: '#552583',
+        sleeveL: null,
+        sleeveR: '#f8fafc',
+        tights: '#1f2937',
+        headband: '#552583',
+        shoeMain: '#552583',
+        shoeAccent: '#FDB927'
+      },
+      moves: [
+        { id: 'lbj_silencer', name: '招牌霸王步', zone: 'leg', zoneLabel: '腿部', duration: 3.0, sfx: 'cheer' },
+        { id: 'lbj_tomahawk', name: '战斧劈扣', zone: 'armR', zoneLabel: '右手/篮球', duration: 2.5, sfx: 'dunk' },
+        { id: 'lbj_chalk', name: '经典抛镁粉', zone: 'head', zoneLabel: '头部', duration: 2.9, sfx: 'chalk' },
+        { id: 'lbj_crown', name: '戴皇冠庆祝', zone: 'head', zoneLabel: '头部', duration: 2.7, sfx: 'cheer' },
+        { id: 'lbj_bully', name: '坦克运球突破', zone: 'armL', zoneLabel: '左手/篮球', duration: 2.4, sfx: 'dribble' },
+        { id: 'lbj_fadeaway', name: '背身后仰跳投', zone: 'armR', zoneLabel: '右手', duration: 2.5, sfx: 'swish' },
+        { id: 'lbj_block', name: '追身钉板大帽', zone: 'armL', zoneLabel: '左手', duration: 2.3, sfx: 'dunk' },
+        { id: 'lbj_flop', name: '夸张假摔翻滚', zone: 'torso', zoneLabel: '躯干', duration: 3.0, sfx: 'whistle' },
+        { id: 'lbj_calmdown', name: '下压冷静手势', zone: 'torso', zoneLabel: '躯干', duration: 2.4, sfx: 'cheer' },
+        { id: 'lbj_deep3', name: '看球干拔三分', zone: 'ball', zoneLabel: '篮球', duration: 2.6, sfx: 'swish' }
       ]
     }
   };
 
-  const ACTION_LINES = {
-    happy: '今天心情超级好，一起开开心心吧！',
-    shy: '干、干嘛一直盯着我看呀…',
-    wave: '哈喽～很高兴见到你！',
-    jump: '耶！起飞咯，元气满满！',
-    surprised: '哇？！发生什么大事了吗？',
-    think: '唔…让我想想这件事怎么处理更好…',
-    sleepy: '哈欠…有点想打个小盹了 Zzz…'
-  };
-
-  function pickRandom(list) {
-    return list[Math.floor(Math.random() * list.length)];
-  }
-
-  function getAffinityInfo(points) {
-    const levels = [
-      { level: 1, title: '初次见面', min: 0, next: 20 },
-      { level: 2, title: '渐渐熟络', min: 20, next: 60 },
-      { level: 3, title: '默契好友', min: 60, next: 130 },
-      { level: 4, title: '心灵搭档', min: 130, next: 240 },
-      { level: 5, title: '最佳拍档', min: 240, next: 400 }
-    ];
-    let current = levels[0];
-    for (let i = 0; i < levels.length; i++) {
-      if (points >= levels[i].min) current = levels[i];
-    }
-    const span = Math.max(1, current.next - current.min);
-    const percent = current.level === 5
-      ? 100
-      : Math.min(100, Math.round(((points - current.min) / span) * 100));
-    return { level: current.level, title: current.title, points, percent };
-  }
-
-  function replyToMessage(rawText) {
-    const text = String(rawText || '').trim();
-    if (!text) {
-      return { reply: '你好像什么都没说呀，想聊点什么？', mood: 'think', particle: 'sparkle', affinityDelta: 1 };
-    }
-    if (/你好|哈喽|嗨|早安|早上好|晚上好|hi|hello/i.test(text)) {
-      return { reply: '哈喽呀！看到你来找我聊天，心情一下子变好了～', mood: 'wave', particle: 'star', affinityDelta: 2 };
-    }
-    if (/摸|抱|可爱|喜欢|贴贴/.test(text)) {
-      return { reply: '诶嘿嘿，听到你这么说我会不好意思的啦！', mood: 'shy', particle: 'heart', affinityDelta: 3 };
-    }
-    if (/累|困|烦|难过|压力|不想|崩溃/.test(text)) {
-      return { reply: '辛苦啦！先深呼吸歇五分钟，喝口温水，剩下的事情我们慢慢来。', mood: 'happy', particle: 'heart', affinityDelta: 3 };
-    }
-    if (/夸|棒|厉害|优秀/.test(text)) {
-      return { reply: '你已经超棒的啦！认真推进每一件小事的你，本来就很了不起！', mood: 'jump', particle: 'star', affinityDelta: 3 };
-    }
-    if (/笑话|搞笑|段子|无聊/.test(text)) {
-      const jokes = [
-        '程序员去买包子：老板说“买一斤包子，如果看到西瓜就买一个”。结果他买了一个包子回来。',
-        '为什么电脑永远不会感冒？因为它只要把 Windows 关上就行啦！',
-        '猫和狗谁更懂编程？猫，因为它整天在键盘上帮你写随机代码！'
-      ];
-      return { reply: pickRandom(jokes), mood: 'happy', particle: 'sparkle', affinityDelta: 2 };
-    }
-    if (/加油|学习|工作|考研|代码|项目/.test(text)) {
-      return { reply: '冲呀！定个 25 分钟小目标先拿下第一块，我在这儿陪你一起打怪升级！', mood: 'jump', particle: 'star', affinityDelta: 3 };
-    }
-    if (/睡|晚安/.test(text)) {
-      return { reply: '早点休息哦，把屏幕放远一点，祝你今晚睡个好觉～', mood: 'sleepy', particle: 'zzz', affinityDelta: 2 };
-    }
-    return {
-      reply: `收到你说的「${text.slice(0, 16)}${text.length > 16 ? '…' : ''}」啦！不管怎样我都站在你这边～`,
-      mood: 'happy',
-      particle: 'sparkle',
-      affinityDelta: 2
-    };
-  }
-
-  global.AvatarDialogue = {
-    HAIR_PRESETS,
-    OUTFIT_PRESETS,
-    ACCESSORY_PRESETS,
-    SCENE_PRESETS,
-    QUICK_ACTIONS,
-    QUICK_CHATS,
-    ZONE_REACTIONS,
-    ACTION_LINES,
-    pickRandom,
-    getAffinityInfo,
-    replyToMessage
-  };
+  global.NBA_PLAYERS = PLAYERS;
 })(window);
 
 </script>
 <script>
-// 轻量 Web Audio API 合成互动音效（零外部音频文件，支持静音开关）
+// Web Audio 篮球场实景音效（运球、空心刷网、暴扣砸筐、裁判哨、抛镁粉、全场欢呼）
 (function (global) {
   let ctx = null;
   let enabled = true;
 
-  function ensureCtx() {
+  function ac() {
     if (!enabled) return null;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return null;
@@ -972,1394 +521,1662 @@ html, body {
     return ctx;
   }
 
-  function playTone(freq, duration, startOffset, gainPeak, type) {
-    const ac = ensureCtx();
-    if (!ac) return;
-    const now = ac.currentTime + (startOffset || 0);
-    const osc = ac.createOscillator();
-    const gain = ac.createGain();
-    osc.type = type || 'sine';
-    osc.frequency.setValueAtTime(freq, now);
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(gainPeak || 0.08, now + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-    osc.connect(gain);
-    gain.connect(ac.destination);
-    osc.start(now);
-    osc.stop(now + duration + 0.02);
+  function noiseBurst(duration, delay, filterFreq, q, gainVal) {
+    const a = ac();
+    if (!a) return;
+    const len = Math.floor(a.sampleRate * duration);
+    const buf = a.createBuffer(1, len, a.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+
+    const src = a.createBufferSource();
+    src.buffer = buf;
+
+    const filter = a.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = filterFreq;
+    filter.Q.value = q || 1.2;
+
+    const g = a.createGain();
+    const t = a.currentTime + (delay || 0);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.exponentialRampToValueAtTime(gainVal, t + duration * 0.15);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+
+    src.connect(filter);
+    filter.connect(g);
+    g.connect(a.destination);
+    src.start(t);
+    src.stop(t + duration + 0.02);
   }
 
-  const AvatarSound = {
-    isEnabled() {
-      return enabled;
-    },
-    setEnabled(val) {
-      enabled = !!val;
-    },
+  function bounce(delay) {
+    const a = ac();
+    if (!a) return;
+    const t = a.currentTime + (delay || 0);
+    const osc = a.createOscillator();
+    const g = a.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(145, t);
+    osc.frequency.exponentialRampToValueAtTime(48, t + 0.11);
+    g.gain.setValueAtTime(0.22, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+    osc.connect(g);
+    g.connect(a.destination);
+    osc.start(t);
+    osc.stop(t + 0.15);
+  }
+
+  function whistle(delay) {
+    const a = ac();
+    if (!a) return;
+    const t = a.currentTime + (delay || 0);
+    const osc = a.createOscillator();
+    const lfo = a.createOscillator();
+    const lfoGain = a.createGain();
+    const g = a.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(2850, t);
+    lfo.frequency.value = 34;
+    lfoGain.gain.value = 95;
+    lfo.connect(lfoGain);
+    lfoGain.connect(osc.frequency);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.11, t + 0.03);
+    g.gain.setValueAtTime(0.1, t + 0.32);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+    osc.connect(g);
+    g.connect(a.destination);
+    osc.start(t);
+    lfo.start(t);
+    osc.stop(t + 0.45);
+    lfo.stop(t + 0.45);
+  }
+
+  const CourtSound = {
+    isEnabled() { return enabled; },
+    setEnabled(v) { enabled = !!v; },
     play(kind) {
       if (!enabled) return;
       try {
-        if (kind === 'happy') {
-          playTone(587.3, 0.12, 0, 0.07, 'sine');
-          playTone(783.9, 0.16, 0.08, 0.07, 'sine');
-        } else if (kind === 'poke') {
-          playTone(460, 0.09, 0, 0.07, 'triangle');
-          playTone(620, 0.1, 0.06, 0.06, 'sine');
-        } else if (kind === 'wave') {
-          playTone(523.2, 0.1, 0, 0.06, 'sine');
-          playTone(659.2, 0.1, 0.07, 0.06, 'sine');
-          playTone(783.9, 0.14, 0.14, 0.06, 'sine');
-        } else if (kind === 'dizzy') {
-          playTone(680, 0.08, 0, 0.06, 'triangle');
-          playTone(520, 0.08, 0.07, 0.06, 'triangle');
-          playTone(390, 0.12, 0.14, 0.06, 'triangle');
-        } else if (kind === 'levelup') {
-          playTone(523.2, 0.11, 0, 0.08, 'sine');
-          playTone(659.2, 0.11, 0.09, 0.08, 'sine');
-          playTone(783.9, 0.11, 0.18, 0.08, 'sine');
-          playTone(1046.5, 0.22, 0.27, 0.08, 'sine');
+        if (kind === 'dribble') {
+          bounce(0.05); bounce(0.45); bounce(0.85); bounce(1.25);
+        } else if (kind === 'swish') {
+          bounce(0.05);
+          noiseBurst(0.28, 0.95, 2600, 1.5, 0.16);
+          noiseBurst(0.45, 1.15, 900, 0.8, 0.08);
+        } else if (kind === 'dunk') {
+          bounce(0.05);
+          bounce(0.75);
+          noiseBurst(0.22, 0.76, 380, 1.0, 0.28);
+          noiseBurst(0.55, 0.95, 1100, 0.7, 0.11);
+        } else if (kind === 'whistle') {
+          whistle(0.15);
+          bounce(0.75);
+        } else if (kind === 'chalk') {
+          noiseBurst(0.75, 0.75, 1800, 0.6, 0.12);
+          noiseBurst(0.6, 1.15, 850, 0.7, 0.09);
+        } else if (kind === 'cheer') {
+          noiseBurst(0.7, 0.25, 950, 0.7, 0.11);
         } else {
-          playTone(660, 0.08, 0, 0.05, 'sine');
+          bounce(0);
         }
-      } catch (e) {
-        // 忽略浏览器自动播放策略限制
-      }
+      } catch (e) {}
     }
   };
 
-  global.AvatarSound = AvatarSound;
+  global.CourtSound = CourtSound;
 })(window);
 
 </script>
 <script>
-// 2.5D Live2D 风格可互动人物渲染与弹簧物理引擎（Web Canvas 2D）
+// Three.js 3D NBA 球星互动引擎（库里 / 杜兰特 / 詹姆斯 · 各 10 个专属动作 · 3D 部位点击识别）
 (function (global) {
-  const { HAIR_PRESETS, OUTFIT_PRESETS, SCENE_PRESETS } = global.AvatarDialogue;
-
-  class Spring {
-    constructor(value = 0, stiffness = 140, damping = 14) {
-      this.value = value;
-      this.target = value;
-      this.velocity = 0;
-      this.stiffness = stiffness;
-      this.damping = damping;
-    }
-    step(dt) {
-      const force = (this.target - this.value) * this.stiffness;
-      const damp = this.velocity * this.damping;
-      this.velocity += (force - damp) * dt;
-      this.value += this.velocity * dt;
-      return this.value;
-    }
-    impulse(v) {
-      this.velocity += v;
-    }
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function smoothstep(edge0, edge1, x) {
+    const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+  function env(u, a, b, c, d) {
+    // 0->1 (a..b), 1 (b..c), 1->0 (c..d)
+    if (u <= a || u >= d) return 0;
+    if (u < b) return smoothstep(a, b, u);
+    if (u <= c) return 1;
+    return 1 - smoothstep(c, d, u);
   }
 
-  function clamp(v, min, max) {
-    return v < min ? min : (v > max ? max : v);
-  }
+  // ---------- 程序化高精细 PBR 贴图生成 ----------
+  function createCourtTexture() {
+    const cv = document.createElement('canvas');
+    cv.width = 1024;
+    cv.height = 1024;
+    const ctx = cv.getContext('2d');
 
-  function roundRectPath(ctx, x, y, w, h, r) {
-    const radius = Math.min(r, w / 2, h / 2);
+    // 枫木地板条纹
+    ctx.fillStyle = '#c89255';
+    ctx.fillRect(0, 0, 1024, 1024);
+    const plankH = 16;
+    for (let y = 0; y < 1024; y += plankH) {
+      for (let x = 0; x < 1024; x += 128) {
+        const shade = ((x * 7 + y * 13) % 24) - 12;
+        const r = clamp(204 + shade, 150, 235);
+        const g = clamp(150 + shade * 0.85, 110, 185);
+        const b = clamp(92 + shade * 0.6, 65, 130);
+        ctx.fillStyle = `rgb(${r|0},${g|0},${b|0})`;
+        ctx.fillRect(x, y, 128, plankH - 1);
+      }
+      ctx.fillStyle = 'rgba(80,45,15,0.16)';
+      ctx.fillRect(0, y + plankH - 1, 1024, 1);
+    }
+
+    // 球场标线（中圈 + 三分线 + 禁区）
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 8;
+    // 外边线
+    ctx.strokeRect(48, 48, 928, 928);
+    // 三分弧线
     ctx.beginPath();
-    ctx.moveTo(x + radius, y);
-    ctx.lineTo(x + w - radius, y);
-    ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
-    ctx.lineTo(x + w, y + h - radius);
-    ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
-    ctx.lineTo(x + radius, y + h);
-    ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
-    ctx.lineTo(x, y + radius);
-    ctx.quadraticCurveTo(x, y, x + radius, y);
-    ctx.closePath();
+    ctx.arc(512, 180, 390, 0.12 * Math.PI, 0.88 * Math.PI);
+    ctx.stroke();
+    // 禁区油漆区
+    ctx.fillStyle = 'rgba(29, 66, 138, 0.42)';
+    ctx.fillRect(362, 48, 300, 330);
+    ctx.strokeRect(362, 48, 300, 330);
+    // 罚球圆
+    ctx.beginPath();
+    ctx.arc(512, 378, 115, 0, Math.PI * 2);
+    ctx.stroke();
+    // 中圈
+    ctx.beginPath();
+    ctx.arc(512, 760, 120, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const tex = new THREE.CanvasTexture(cv);
+    tex.anisotropy = 8;
+    return tex;
   }
 
-  class AvatarEngine {
-    constructor(canvas, options = {}) {
-      this.canvas = canvas;
-      this.ctx = canvas.getContext('2d');
-      this.width = 400;
-      this.height = 500;
-      this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  function createBasketballTexture() {
+    const cv = document.createElement('canvas');
+    cv.width = 512;
+    cv.height = 256;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#d95d16';
+    ctx.fillRect(0, 0, 512, 256);
 
-      this.running = false;
-      this.rafId = null;
-      this.lastTime = 0;
+    // 颗粒皮纹
+    for (let i = 0; i < 3500; i++) {
+      const x = (i * 97) % 512;
+      const y = (i * 53) % 256;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(0,0,0,0.12)' : 'rgba(255,210,160,0.08)';
+      ctx.fillRect(x, y, 2, 2);
+    }
+
+    // 经典黑筋
+    ctx.strokeStyle = '#181412';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(0, 128); ctx.lineTo(512, 128);
+    ctx.moveTo(128, 0); ctx.lineTo(128, 256);
+    ctx.moveTo(384, 0); ctx.lineTo(384, 256);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.ellipse(256, 128, 120, 74, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    return new THREE.CanvasTexture(cv);
+  }
+
+  function createJerseyTexture(player) {
+    const cv = document.createElement('canvas');
+    cv.width = 1024;
+    cv.height = 512;
+    const ctx = cv.getContext('2d');
+
+    ctx.fillStyle = player.colors.jerseyMain;
+    ctx.fillRect(0, 0, 1024, 512);
+
+    // 球衣透气网眼微纹理
+    ctx.fillStyle = 'rgba(0,0,0,0.06)';
+    for (let y = 0; y < 512; y += 8) {
+      for (let x = 0; x < 1024; x += 8) {
+        ctx.fillRect(x, y, 2, 2);
+      }
+    }
+
+    // 领口与侧边条纹
+    ctx.fillStyle = player.colors.jerseyTrim;
+    ctx.fillRect(0, 0, 1024, 28);
+    ctx.fillRect(0, 488, 1024, 24);
+    ctx.fillRect(0, 0, 26, 512);
+    ctx.fillRect(500, 0, 24, 512);
+    ctx.fillRect(998, 0, 26, 512);
+
+    // CylinderGeometry UV: u=0.5 对应 +Z 正面，u=0/1 对应 -Z 背面
+    // 正面胸前（x 居中在 512 还是 256？Three.js CylinderGeometry u=0.5 在 +Z 正面！）
+    // 验证：CylinderGeometry theta=0 在 +Z，u = theta/(2PI)，因此正面中心在 u=0/1 边界！
+    // 为了完全清晰，我们旋转躯干 mesh.rotation.y = Math.PI，让 u=0.5 (x=512) 精确朝向 +Z 正面，u=0/1 朝向背面！
+    // 正面 (x=512): 队名 + 号码
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = player.colors.jerseyText;
+    ctx.strokeStyle = player.colors.jerseyTrim;
+    ctx.lineWidth = 6;
+    ctx.font = '900 48px Impact, Arial Black, sans-serif';
+    ctx.fillText(player.team, 512, 138);
+
+    ctx.font = '900 175px Impact, Arial Black, sans-serif';
+    ctx.strokeText(player.number, 512, 295);
+    ctx.fillText(player.number, 512, 295);
+
+    // 背面 (x=0 和 x=1024 接缝，改用 rotation.y = Math.PI/2 反而更复杂；直接画在 x=0/1024 两半即可无缝对齐！)
+    // 更好方式：让背面中心在 x=0/1024（无缝循环），分别在 x=0 和 x=1024 绘制
+    for (const bx of [0, 1024]) {
+      ctx.font = '900 50px Impact, Arial Black, sans-serif';
+      ctx.fillText(player.lastName, bx, 128);
+      ctx.font = '900 185px Impact, Arial Black, sans-serif';
+      ctx.strokeText(player.number, bx, 295);
+      ctx.fillText(player.number, bx, 295);
+    }
+
+    const tex = new THREE.CanvasTexture(cv);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.anisotropy = 8;
+    return tex;
+  }
+
+  function createFaceTexture(player) {
+    const cv = document.createElement('canvas');
+    cv.width = 512;
+    cv.height = 512;
+    const ctx = cv.getContext('2d');
+
+    // 写实肤色基底 + 立体明暗
+    ctx.fillStyle = player.colors.skin;
+    ctx.fillRect(0, 0, 512, 512);
+
+    // SphereGeometry u=0.5 朝向 +X -> 我们把 headMesh.rotation.y = -Math.PI/2 让 u=0.5 (x=256) 精确朝向 +Z 正脸！
+    const fx = 256;
+
+    // 顶部与后脑头发区域
+    ctx.fillStyle = player.colors.hair;
+    ctx.fillRect(0, 0, 512, 158);
+    // 发际线自然弧度
+    ctx.fillStyle = player.colors.skin;
+    ctx.beginPath();
+    ctx.ellipse(fx, 198, 96, 62, 0, Math.PI, Math.PI * 2);
+    ctx.fill();
+    // 两侧鬓角
+    ctx.fillStyle = player.colors.hair;
+    ctx.fillRect(0, 145, 138, 125);
+    ctx.fillRect(374, 145, 138, 125);
+    // 后脑勺底部修剪
+    ctx.fillRect(0, 150, 96, 200);
+    ctx.fillRect(416, 150, 96, 200);
+
+    // 眉弓立体阴影
+    ctx.fillStyle = 'rgba(20,10,5,0.22)';
+    ctx.beginPath();
+    ctx.ellipse(fx - 34, 240, 26, 12, 0, 0, Math.PI * 2);
+    ctx.ellipse(fx + 34, 240, 26, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 眉毛
+    ctx.strokeStyle = player.colors.hair;
+    ctx.lineWidth = 9;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(fx - 54, 224); ctx.quadraticCurveTo(fx - 34, 216, fx - 14, 224);
+    ctx.moveTo(fx + 14, 224); ctx.quadraticCurveTo(fx + 34, 216, fx + 54, 224);
+    ctx.stroke();
+
+    // 写实眼睛（眼白 + 深褐虹膜 + 高光）
+    for (const side of [-1, 1]) {
+      const ex = fx + side * 34;
+      const ey = 246;
+      ctx.fillStyle = '#f5f5f4';
+      ctx.beginPath();
+      ctx.ellipse(ex, ey, 14, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = player.id === 'curry' ? '#4a6b53' : '#261810';
+      ctx.beginPath();
+      ctx.arc(ex, ey, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0c0a09';
+      ctx.beginPath();
+      ctx.arc(ex, ey, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(ex - 2, ey - 2, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+      // 上眼线
+      ctx.strokeStyle = '#1c120d';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(ex, ey, 14.5, 8.5, 0, Math.PI * 1.08, Math.PI * 1.92);
+      ctx.stroke();
+    }
+
+    // 鼻梁高光与鼻翼阴影
+    ctx.fillStyle = 'rgba(255,235,215,0.16)';
+    ctx.fillRect(fx - 5, 248, 10, 44);
+    ctx.fillStyle = 'rgba(20,10,5,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(fx - 10, 294, 7, 4, 0, 0, Math.PI * 2);
+    ctx.ellipse(fx + 10, 294, 7, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 脸颊立体阴影
+    ctx.fillStyle = 'rgba(0,0,0,0.1)';
+    ctx.beginPath();
+    ctx.ellipse(fx - 64, 295, 22, 34, 0.2, 0, Math.PI * 2);
+    ctx.ellipse(fx + 64, 295, 22, 34, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 球员标志性胡须
+    ctx.fillStyle = player.colors.beard;
+    if (player.colors.beardStyle === 'full') {
+      // 詹姆斯大胡子
+      ctx.beginPath();
+      ctx.moveTo(fx - 84, 295);
+      ctx.quadraticCurveTo(fx - 80, 415, fx, 435);
+      ctx.quadraticCurveTo(fx + 80, 415, fx + 84, 295);
+      ctx.lineTo(fx + 62, 305);
+      ctx.quadraticCurveTo(fx + 48, 345, fx, 345);
+      ctx.quadraticCurveTo(fx - 48, 345, fx - 62, 305);
+      ctx.closePath();
+      ctx.fill();
+      // 上唇胡
+      ctx.beginPath();
+      ctx.ellipse(fx, 318, 30, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (player.colors.beardStyle === 'trimmed') {
+      // 库里络腮短胡
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath();
+      ctx.moveTo(fx - 72, 312);
+      ctx.quadraticCurveTo(fx - 64, 400, fx, 416);
+      ctx.quadraticCurveTo(fx + 64, 400, fx + 72, 312);
+      ctx.lineTo(fx + 52, 322);
+      ctx.quadraticCurveTo(fx + 38, 355, fx, 356);
+      ctx.quadraticCurveTo(fx - 38, 355, fx - 52, 322);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(fx, 318, 26, 6.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    } else {
+      // 杜兰特山羊胡
+      ctx.beginPath();
+      ctx.ellipse(fx, 318, 25, 6, 0, 0, Math.PI * 2);
+      ctx.ellipse(fx, 372, 26, 28, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 嘴唇
+    ctx.fillStyle = player.id === 'curry' ? '#9e5d52' : '#5e3429';
+    ctx.beginPath();
+    ctx.ellipse(fx, 333, 20, 7.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(20,5,5,0.45)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(fx - 19, 333); ctx.lineTo(fx + 19, 333);
+    ctx.stroke();
+
+    return new THREE.CanvasTexture(cv);
+  }
+
+  // ---------- 3D 球场与球星引擎 ----------
+  class NBA3DEngine {
+    constructor(container, callbacks = {}) {
+      this.container = container;
+      this.callbacks = callbacks;
+      this.players = global.NBA_PLAYERS;
+      this.currentPlayerId = 'curry';
+      this.zoneCycleMap = {};
+
+      // 相机轨道参数
+      this.camAzimuth = 0.16;
+      this.camElevation = 0.16;
+      this.camDistance = 4.25;
+      this.targetAzimuth = 0.16;
+      this.targetElevation = 0.16;
+      this.targetDistance = 4.25;
+
+      // 动作状态
+      this.activeMove = null;
+      this.moveTime = 0;
       this.elapsed = 0;
+      this.ballMode = 'holdR';
+      this.shotStartPos = new THREE.Vector3();
+      this.shotTargetPos = new THREE.Vector3(0, 3.05, -3.25);
+      this.shotTriggered = false;
+      this.chalkSpawned = false;
+      this.swishBurstDone = false;
 
-      this.hair = HAIR_PRESETS[0];
-      this.outfit = OUTFIT_PRESETS[0];
-      this.accessory = 'catEars';
-      this.scene = SCENE_PRESETS[0];
-      this.setAppearance(options);
-
-      this.mood = 'idle';
-      this.moodTimer = 0;
-      this.talkTimer = 0;
-      this.waveTimer = 0;
-      this.pointerActive = false;
-
-      // 弹簧物理参数
-      this.lookX = new Spring(0, 95, 12);
-      this.lookY = new Spring(0, 95, 12);
-      this.hairSway = new Spring(0, 82, 7.2);
-      this.squashX = new Spring(1, 220, 14);
-      this.squashY = new Spring(1, 220, 14);
-      this.jumpY = new Spring(0, 165, 11);
-      this.tilt = new Spring(0, 105, 11);
-
-      // 眨眼
-      this.blinkTimer = 2.4;
-      this.blinkProgress = 0;
-      this.isBlinking = false;
-
-      // 背景光点与粒子
-      this.ambientDots = Array.from({ length: 28 }, (_, i) => ({
-        x: ((i * 73 + 11) % 100) / 100,
-        y: ((i * 41 + 7) % 86) / 100,
-        r: 1.3 + (i % 4) * 0.95,
-        phase: i * 0.65,
-        speed: 0.6 + (i % 3) * 0.35
-      }));
+      // 指针与射线
+      this.raycaster = new THREE.Raycaster();
+      this.pointer = new THREE.Vector2();
+      this.hitMeshes = [];
       this.particles = [];
+
+      this.initScene();
+      this.buildArena();
+      this.buildBasketball();
+      this.loadPlayer('curry');
+      this.bindEvents();
+      this.start();
     }
 
-    resize() {
-      const rect = this.canvas.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-      this.width = rect.width;
-      this.height = rect.height;
-      this.canvas.width = Math.round(rect.width * this.dpr);
-      this.canvas.height = Math.round(rect.height * this.dpr);
-      this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    initScene() {
+      const w = this.container.clientWidth || window.innerWidth;
+      const h = this.container.clientHeight || window.innerHeight;
+
+      this.scene = new THREE.Scene();
+      this.scene.background = new THREE.Color('#090d18');
+      this.scene.fog = new THREE.Fog('#090d18', 11, 24);
+
+      this.camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 60);
+      this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      this.renderer.setSize(w, h);
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      this.renderer.outputEncoding = THREE.sRGBEncoding;
+      this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      this.renderer.toneMappingExposure = 1.12;
+
+      this.container.innerHTML = '';
+      this.container.appendChild(this.renderer.domElement);
+
+      // 体育馆专业三点布光（暖主光 + 冷轮廓光 + 地面补光）
+      const hemi = new THREE.HemisphereLight('#dbeafe', '#4a3525', 0.72);
+      this.scene.add(hemi);
+
+      const keyLight = new THREE.DirectionalLight('#fff7ed', 1.35);
+      keyLight.position.set(3.2, 6.8, 4.2);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.set(1024, 1024);
+      keyLight.shadow.camera.near = 1;
+      keyLight.shadow.camera.far = 18;
+      keyLight.shadow.camera.left = -4;
+      keyLight.shadow.camera.right = 4;
+      keyLight.shadow.camera.top = 5;
+      keyLight.shadow.camera.bottom = -2;
+      keyLight.shadow.bias = -0.0005;
+      this.scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight('#60a5fa', 0.95);
+      rimLight.position.set(-3.5, 4.5, -4.0);
+      this.scene.add(rimLight);
+
+      const fillSpot = new THREE.SpotLight('#fde68a', 0.8, 15, Math.PI / 4, 0.5, 1);
+      fillSpot.position.set(0, 6.2, 1.5);
+      this.scene.add(fillSpot);
+
+      window.addEventListener('resize', () => this.onResize());
     }
 
-    setAppearance({ hairId, outfitId, accessoryId, sceneId } = {}) {
-      if (hairId) {
-        const f = HAIR_PRESETS.find((h) => h.id === hairId);
-        if (f) this.hair = f;
-      }
-      if (outfitId) {
-        const f = OUTFIT_PRESETS.find((o) => o.id === outfitId);
-        if (f) this.outfit = f;
-      }
-      if (accessoryId !== undefined) this.accessory = accessoryId;
-      if (sceneId) {
-        const f = SCENE_PRESETS.find((s) => s.id === sceneId);
-        if (f) this.scene = f;
-      }
+    onResize() {
+      const w = this.container.clientWidth || window.innerWidth;
+      const h = this.container.clientHeight || window.innerHeight;
+      this.camera.aspect = w / h;
+      this.camera.updateProjectionMatrix();
+      this.renderer.setSize(w, h);
     }
 
-    getAnchor() {
-      const cx = this.width / 2;
-      const cy = this.height * 0.58;
-      const scale = Math.min(this.width / 380, this.height / 450, 1.45);
-      return { cx, cy, scale };
-    }
+    buildArena() {
+      // 球场硬木地板
+      const courtTex = createCourtTexture();
+      const floorGeo = new THREE.PlaneGeometry(14, 14);
+      const floorMat = new THREE.MeshStandardMaterial({
+        map: courtTex,
+        roughness: 0.28,
+        metalness: 0.08
+      });
+      const floor = new THREE.Mesh(floorGeo, floorMat);
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      this.scene.add(floor);
 
-    hitTest(x, y) {
-      const { cx, cy, scale } = this.getAnchor();
-      const headCy = cy - 70 * scale;
-      const dx = (x - cx) / scale;
-      const dyHead = (y - headCy) / scale;
+      // 场馆观众席暗色背景环 + 顶灯
+      const wallGeo = new THREE.CylinderGeometry(11.5, 11.5, 8, 36, 1, true);
+      const wallMat = new THREE.MeshBasicMaterial({ color: '#0c1222', side: THREE.BackSide });
+      const wall = new THREE.Mesh(wallGeo, wallMat);
+      wall.position.y = 4;
+      this.scene.add(wall);
 
-      if (dx * dx + dyHead * dyHead <= 86 * 86) {
-        return dyHead < -22 ? 'head' : 'cheek';
-      }
-      if (Math.abs(dx) <= 80 && y > headCy + 60 * scale && y < cy + 168 * scale) {
-        return 'body';
-      }
-      return 'bg';
-    }
-
-    setPointer(x, y) {
-      this.pointerActive = true;
-      const { cx, cy, scale } = this.getAnchor();
-      const headCy = cy - 64 * scale;
-      const nx = clamp((x - cx) / (180 * scale), -1, 1);
-      const ny = clamp((y - headCy) / (170 * scale), -1, 1);
-      const prevX = this.lookX.target;
-      this.lookX.target = nx;
-      this.lookY.target = ny;
-      this.tilt.target = nx * 0.085;
-      this.hairSway.impulse((nx - prevX) * -7.5);
-    }
-
-    releasePointer() {
-      this.pointerActive = false;
-      this.lookX.target = 0;
-      this.lookY.target = 0;
-      this.tilt.target = 0;
-    }
-
-    triggerMood(mood, duration = 3.2, particleType = null) {
-      this.mood = mood;
-      this.moodTimer = duration;
-      this.talkTimer = Math.min(2.2, duration);
-
-      if (mood === 'jump') {
-        this.jumpY.impulse(-430);
-        this.squashX.impulse(-1.4);
-        this.squashY.impulse(1.8);
-        this.hairSway.impulse(5.5);
-      } else if (mood === 'happy') {
-        this.squashX.impulse(1.1);
-        this.squashY.impulse(-1.1);
-        this.hairSway.impulse(4.0);
-      } else if (mood === 'shy') {
-        this.squashX.impulse(1.3);
-        this.squashY.impulse(-0.9);
-        this.tilt.impulse(-0.8);
-      } else if (mood === 'surprised') {
-        this.jumpY.impulse(-220);
-        this.squashX.impulse(-0.9);
-        this.squashY.impulse(1.3);
-      } else if (mood === 'wave') {
-        this.waveTimer = 2.6;
-        this.tilt.impulse(0.6);
-      } else if (mood === 'think') {
-        this.tilt.target = 0.11;
+      // 场馆顶部聚光灯阵
+      const lampGeo = new THREE.CircleGeometry(0.35, 16);
+      const lampMat = new THREE.MeshBasicMaterial({ color: '#fef9c3' });
+      for (let i = -2; i <= 2; i++) {
+        const lamp = new THREE.Mesh(lampGeo, lampMat);
+        lamp.position.set(i * 2.1, 6.6, -2.5);
+        lamp.rotation.x = Math.PI / 2;
+        this.scene.add(lamp);
       }
 
-      if (particleType) {
-        const { cx, cy, scale } = this.getAnchor();
-        this.spawnParticles(cx, cy - 115 * scale, particleType, particleType === 'zzz' ? 3 : 7);
+      // 3D 篮球架（位于后方 z = -3.65）
+      const hoopGroup = new THREE.Group();
+      hoopGroup.position.set(0, 0, -3.65);
+
+      const poleMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.4, metalness: 0.6 });
+      const pole = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.3, 0.24), poleMat);
+      pole.position.set(0, 1.65, -0.55);
+      hoopGroup.add(pole);
+
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.65), poleMat);
+      arm.position.set(0, 3.25, -0.22);
+      hoopGroup.add(arm);
+
+      // 钢化玻璃篮板
+      const boardMat = new THREE.MeshStandardMaterial({
+        color: '#e2e8f0',
+        transparent: true,
+        opacity: 0.32,
+        roughness: 0.1,
+        metalness: 0.2
+      });
+      const board = new THREE.Mesh(new THREE.BoxGeometry(1.83, 1.07, 0.04), boardMat);
+      board.position.set(0, 3.45, 0.08);
+      hoopGroup.add(board);
+
+      // 篮板白框
+      const frameEdge = new THREE.EdgesGeometry(new THREE.BoxGeometry(1.83, 1.07, 0.05));
+      const frameLines = new THREE.LineSegments(frameEdge, new THREE.LineBasicMaterial({ color: '#f8fafc' }));
+      frameLines.position.copy(board.position);
+      hoopGroup.add(frameLines);
+
+      // 篮筐
+      const rim = new THREE.Mesh(
+        new THREE.TorusGeometry(0.24, 0.022, 12, 28),
+        new THREE.MeshStandardMaterial({ color: '#ea580c', roughness: 0.3, metalness: 0.7 })
+      );
+      rim.rotation.x = Math.PI / 2;
+      rim.position.set(0, 3.05, 0.38);
+      hoopGroup.add(rim);
+
+      // 白色篮网
+      const net = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.23, 0.15, 0.42, 14, 1, true),
+        new THREE.MeshBasicMaterial({ color: '#f8fafc', wireframe: true, transparent: true, opacity: 0.75 })
+      );
+      net.position.set(0, 2.83, 0.38);
+      hoopGroup.add(net);
+      this.hoopNet = net;
+
+      this.scene.add(hoopGroup);
+    }
+
+    buildBasketball() {
+      const geo = new THREE.SphereGeometry(0.125, 28, 28);
+      const mat = new THREE.MeshStandardMaterial({
+        map: createBasketballTexture(),
+        roughness: 0.62,
+        metalness: 0.05
+      });
+      this.ball = new THREE.Mesh(geo, mat);
+      this.ball.castShadow = true;
+      this.ball.userData.zone = 'ball';
+      this.scene.add(this.ball);
+    }
+
+    // 构建写实比例的 3D 可动关节球员
+    loadPlayer(playerId) {
+      const player = this.players[playerId] || this.players.curry;
+      this.currentPlayerId = player.id;
+      this.activeMove = null;
+      this.moveTime = 0;
+      this.ballMode = 'holdR';
+      this.clearParticles();
+
+      if (this.playerRoot) {
+        this.scene.remove(this.playerRoot);
+      }
+
+      this.hitMeshes = [this.ball];
+      const b = player.build;
+      const col = player.colors;
+
+      const skinMat = new THREE.MeshStandardMaterial({ color: col.skin, roughness: 0.52, metalness: 0.04 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: col.hair, roughness: 0.85 });
+      const beardMat = new THREE.MeshStandardMaterial({ color: col.beard, roughness: 0.9 });
+      const jerseyMat = new THREE.MeshStandardMaterial({ map: createJerseyTexture(player), roughness: 0.72 });
+      const shortsMat = new THREE.MeshStandardMaterial({ color: col.shortsMain, roughness: 0.75 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: col.shortsTrim, roughness: 0.65 });
+      const shoeMat = new THREE.MeshStandardMaterial({ color: col.shoeMain, roughness: 0.45 });
+      const shoeAccentMat = new THREE.MeshStandardMaterial({ color: col.shoeAccent, roughness: 0.4 });
+      const sockMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.8 });
+
+      const tagMesh = (mesh, zone) => {
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        mesh.userData.zone = zone;
+        this.hitMeshes.push(mesh);
+        return mesh;
+      };
+
+      const root = new THREE.Group();
+      root.scale.setScalar(b.heightScale);
+
+      // 胯部根节点 (标准站立高度约 y = 1.0)
+      const legLen = 0.96 * b.legLength;
+      const hips = new THREE.Group();
+      hips.position.y = legLen;
+      root.add(hips);
+
+      // 球裤腰部与裤身
+      const pelvis = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.165 * b.shoulderWidth, 0.18 * b.shoulderWidth, 0.22, 20), shortsMat), 'torso');
+      pelvis.scale.z = 0.72 * b.chestDepth;
+      hips.add(pelvis);
+
+      const waistband = new THREE.Mesh(new THREE.CylinderGeometry(0.168 * b.shoulderWidth, 0.168 * b.shoulderWidth, 0.045, 20), trimMat);
+      waistband.scale.z = 0.73 * b.chestDepth;
+      waistband.position.y = 0.1;
+      hips.add(waistband);
+
+      // 躯干关节（胸腔 + 球衣）
+      const torso = new THREE.Group();
+      torso.position.y = 0.11;
+      hips.add(torso);
+
+      const torsoH = 0.56;
+      const chest = tagMesh(
+        new THREE.Mesh(new THREE.CylinderGeometry(0.215 * b.shoulderWidth, 0.162 * b.shoulderWidth, torsoH, 24), jerseyMat),
+        'torso'
+      );
+      chest.scale.z = 0.66 * b.chestDepth;
+      chest.position.y = torsoH / 2;
+      chest.rotation.y = Math.PI; // 正面朝向 +Z
+      torso.add(chest);
+
+      // 斜方肌与肩部过渡
+      const traps = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.175 * b.shoulderWidth, 20, 16), skinMat), 'torso');
+      traps.scale.set(1.08, 0.42, 0.62 * b.chestDepth);
+      traps.position.y = torsoH;
+      torso.add(traps);
+
+      // 颈部
+      const neck = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.074, 0.12, 16), skinMat), 'head');
+      neck.position.y = torsoH + 0.06;
+      torso.add(neck);
+
+      // 头部关节
+      const head = new THREE.Group();
+      head.position.y = torsoH + 0.12;
+      torso.add(head);
+
+      const faceMat = new THREE.MeshStandardMaterial({ map: createFaceTexture(player), roughness: 0.48, metalness: 0.04 });
+      const skull = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.132, 28, 24), faceMat), 'head');
+      skull.scale.set(0.92, 1.09, 0.98);
+      skull.position.y = 0.125;
+      skull.rotation.y = -Math.PI / 2; // 正脸朝向 +Z
+      head.add(skull);
+
+      // 立体鼻梁
+      const nose = tagMesh(new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.042, 8), skinMat), 'head');
+      nose.rotation.x = Math.PI / 2.2;
+      nose.position.set(0, 0.122, 0.128);
+      head.add(nose);
+
+      // 双耳
+      for (const side of [-1, 1]) {
+        const ear = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 10), skinMat), 'head');
+        ear.scale.set(0.45, 1.0, 0.75);
+        ear.position.set(side * 0.122, 0.122, 0.0);
+        head.add(ear);
+      }
+
+      // 詹姆斯立体大胡子 / 发带
+      if (col.beardStyle === 'full') {
+        const beardMesh = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.125, 18, 14, 0, Math.PI * 2, Math.PI * 0.56, Math.PI * 0.44), beardMat), 'head');
+        beardMesh.scale.set(0.96, 1.08, 1.04);
+        beardMesh.position.set(0, 0.115, 0.014);
+        head.add(beardMesh);
+      }
+      if (col.headband) {
+        const band = new THREE.Mesh(
+          new THREE.TorusGeometry(0.124, 0.018, 10, 28),
+          new THREE.MeshStandardMaterial({ color: col.headband, roughness: 0.85 })
+        );
+        band.rotation.x = Math.PI / 2 - 0.12;
+        band.position.set(0, 0.19, 0.005);
+        head.add(band);
+      }
+
+      // 库里专属 3D 牙套（默认隐藏，触发“嚼牙套”时探出嘴角！）
+      const mouthguard = new THREE.Mesh(
+        new THREE.TorusGeometry(0.022, 0.007, 8, 16, Math.PI * 1.15),
+        new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.25 })
+      );
+      mouthguard.position.set(0.032, 0.072, 0.126);
+      mouthguard.rotation.set(Math.PI / 2.2, 0.3, -0.35);
+      mouthguard.visible = false;
+      head.add(mouthguard);
+
+      // 詹姆斯专属 3D 皇冠（触发“戴皇冠”时戴上！）
+      const crown = new THREE.Group();
+      const crownMat = new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.22, metalness: 0.85 });
+      const crownBase = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.105, 0.045, 16, 1, true), crownMat);
+      crown.add(crownBase);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.07, 6), crownMat);
+        spike.position.set(Math.cos(a) * 0.104, 0.052, Math.sin(a) * 0.104);
+        crown.add(spike);
+      }
+      crown.position.set(0, 0.28, 0);
+      crown.visible = false;
+      head.add(crown);
+
+      // 构建双臂（带肩关节、肘关节、手腕 + 可选护袖）
+      const buildArm = (side) => {
+        const zone = side < 0 ? 'armL' : 'armR';
+        const sleeveColor = side < 0 ? col.sleeveL : col.sleeveR;
+        const sleeveMat = sleeveColor ? new THREE.MeshStandardMaterial({ color: sleeveColor, roughness: 0.78 }) : null;
+
+        const shoulder = new THREE.Group();
+        shoulder.position.set(side * (0.235 * b.shoulderWidth), torsoH - 0.045, 0);
+        torso.add(shoulder);
+
+        const deltoid = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.068 * b.armThick, 16, 14), skinMat), zone);
+        shoulder.add(deltoid);
+
+        const upperLen = 0.32 * b.armLength;
+        const upperArm = tagMesh(
+          new THREE.Mesh(new THREE.CylinderGeometry(0.056 * b.armThick, 0.046 * b.armThick, upperLen, 16), sleeveMat || skinMat),
+          zone
+        );
+        upperArm.position.y = -upperLen / 2;
+        shoulder.add(upperArm);
+
+        const elbow = new THREE.Group();
+        elbow.position.y = -upperLen;
+        shoulder.add(elbow);
+
+        const elbowJoint = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.045 * b.armThick, 12, 12), sleeveMat || skinMat), zone);
+        elbow.add(elbowJoint);
+
+        const foreLen = 0.29 * b.armLength;
+        const forearm = tagMesh(
+          new THREE.Mesh(new THREE.CylinderGeometry(0.044 * b.armThick, 0.034 * b.armThick, foreLen, 16), sleeveMat || skinMat),
+          zone
+        );
+        forearm.position.y = -foreLen / 2;
+        elbow.add(forearm);
+
+        const hand = new THREE.Group();
+        hand.position.y = -foreLen - 0.03;
+        elbow.add(hand);
+
+        const palm = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.045 * b.armThick, 12, 12), skinMat), zone);
+        palm.scale.set(0.9, 1.25, 0.65);
+        hand.add(palm);
+
+        return { shoulder, elbow, hand };
+      };
+
+      const armL = buildArm(-1);
+      const armR = buildArm(1);
+
+      // 构建双腿（球裤裤管 + 大腿 + 膝盖 + 小腿/紧身护腿 + 球袜 + 写实球鞋）
+      const buildLeg = (side) => {
+        const hip = new THREE.Group();
+        hip.position.set(side * (0.105 * b.shoulderWidth), -0.04, 0);
+        hips.add(hip);
+
+        const thighLen = 0.44 * b.legLength;
+        const shortsLeg = tagMesh(
+          new THREE.Mesh(new THREE.CylinderGeometry(0.095 * b.legThick, 0.088 * b.legThick, thighLen * 0.72, 16), shortsMat),
+          'leg'
+        );
+        shortsLeg.position.y = -thighLen * 0.36;
+        hip.add(shortsLeg);
+
+        const legMat = col.tights ? new THREE.MeshStandardMaterial({ color: col.tights, roughness: 0.72 }) : skinMat;
+        const lowerThigh = tagMesh(
+          new THREE.Mesh(new THREE.CylinderGeometry(0.068 * b.legThick, 0.056 * b.legThick, thighLen * 0.4, 14), legMat),
+          'leg'
+        );
+        lowerThigh.position.y = -thighLen * 0.8;
+        hip.add(lowerThigh);
+
+        const knee = new THREE.Group();
+        knee.position.y = -thighLen;
+        hip.add(knee);
+
+        const kneeJoint = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.054 * b.legThick, 12, 12), legMat), 'leg');
+        knee.add(kneeJoint);
+
+        const shinLen = 0.42 * b.legLength;
+        const shin = tagMesh(
+          new THREE.Mesh(new THREE.CylinderGeometry(0.053 * b.legThick, 0.038 * b.legThick, shinLen * 0.72, 14), legMat),
+          'leg'
+        );
+        shin.position.y = -shinLen * 0.36;
+        knee.add(shin);
+
+        const sock = tagMesh(
+          new THREE.Mesh(new THREE.CylinderGeometry(0.042 * b.legThick, 0.038 * b.legThick, shinLen * 0.34, 14), sockMat),
+          'leg'
+        );
+        sock.position.y = -shinLen * 0.83;
+        knee.add(sock);
+
+        const foot = new THREE.Group();
+        foot.position.y = -shinLen;
+        knee.add(foot);
+
+        // 篮球鞋（鞋帮 + 鞋身 + 彩色鞋底）
+        const shoeBody = tagMesh(new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.072, 0.24), shoeMat), 'leg');
+        shoeBody.position.set(0, -0.028, 0.055);
+        foot.add(shoeBody);
+
+        const shoeSole = tagMesh(new THREE.Mesh(new THREE.BoxGeometry(0.102, 0.025, 0.255), shoeAccentMat), 'leg');
+        shoeSole.position.set(0, -0.068, 0.055);
+        foot.add(shoeSole);
+
+        return { hip, knee, foot };
+      };
+
+      const legL = buildLeg(-1);
+      const legR = buildLeg(1);
+
+      this.playerRoot = root;
+      this.joints = {
+        root, hips, torso, head, mouthguard, crown,
+        baseHipY: legLen,
+        shoulderL: armL.shoulder, elbowL: armL.elbow, handL: armL.hand,
+        shoulderR: armR.shoulder, elbowR: armR.elbow, handR: armR.hand,
+        hipL: legL.hip, kneeL: legL.knee, footL: legL.foot,
+        hipR: legR.hip, kneeR: legR.knee, footR: legR.foot
+      };
+      this.scene.add(root);
+    }
+
+    resetCamera() {
+      this.targetAzimuth = 0.16;
+      this.targetElevation = 0.16;
+      this.targetDistance = 4.25;
+    }
+
+    playMove(moveId) {
+      const player = this.players[this.currentPlayerId];
+      const move = player.moves.find((m) => m.id === moveId);
+      if (!move) return;
+
+      this.activeMove = move;
+      this.moveTime = 0;
+      this.shotTriggered = false;
+      this.chalkSpawned = false;
+      this.swishBurstDone = false;
+
+      if (global.CourtSound && move.sfx) {
+        global.CourtSound.play(move.sfx);
+      }
+      if (this.callbacks.onMoveStart) {
+        this.callbacks.onMoveStart(player, move);
       }
     }
 
-    triggerTapFeedback(zone, x, y, particleType = 'sparkle') {
-      if (zone === 'head') {
-        this.squashX.impulse(1.65);
-        this.squashY.impulse(-1.75);
-        this.hairSway.impulse((Math.random() - 0.5) * 9);
-      } else if (zone === 'cheek') {
-        const dir = x < this.width / 2 ? 1 : -1;
-        this.lookX.impulse(dir * 2.2);
-        this.squashX.impulse(-1.4);
-        this.squashY.impulse(1.2);
-        this.hairSway.impulse(dir * 7);
-      } else if (zone === 'body') {
-        this.jumpY.impulse(-195);
-        this.waveTimer = 2.2;
-      }
-      this.spawnParticles(x, y, particleType, 6);
+    triggerZone(zone) {
+      const player = this.players[this.currentPlayerId];
+      let candidates = player.moves.filter((m) => m.zone === zone);
+      if (!candidates.length) candidates = player.moves;
+
+      const key = `${player.id}_${zone}`;
+      const idx = this.zoneCycleMap[key] || 0;
+      const move = candidates[idx % candidates.length];
+      this.zoneCycleMap[key] = idx + 1;
+      this.playMove(move.id);
     }
 
-    spawnParticles(x, y, type = 'heart', count = 6) {
-      for (let i = 0; i < count; i++) {
-        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.45;
-        const speed = 44 + Math.random() * 62;
+    // ---------- 粒子系统（抛镁粉白雾 + 进网金色火花） ----------
+    spawnChalkBurst(origin) {
+      const geo = new THREE.SphereGeometry(0.032, 6, 6);
+      for (let i = 0; i < 85; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color: '#f8fafc', transparent: true, opacity: 0.78 });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(
+          origin.x + (Math.random() - 0.5) * 0.35,
+          origin.y + (Math.random() - 0.5) * 0.15,
+          origin.z + (Math.random() - 0.5) * 0.35
+        );
+        this.scene.add(mesh);
         this.particles.push({
-          x: x + (Math.random() - 0.5) * 34,
-          y: y + (Math.random() - 0.5) * 18,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 22,
+          mesh,
+          vx: (Math.random() - 0.5) * 1.4,
+          vy: 1.4 + Math.random() * 1.9,
+          vz: (Math.random() - 0.5) * 1.4,
+          gravity: -1.6,
+          drag: 0.96,
           life: 0,
-          maxLife: 0.95 + Math.random() * 0.55,
-          size: 10 + Math.random() * 6,
-          type
+          maxLife: 1.1 + Math.random() * 0.7,
+          grow: 2.2
         });
       }
     }
 
-    start() {
-      if (this.running) return;
-      this.running = true;
-      this.lastTime = performance.now();
-      const tick = (now) => {
-        if (!this.running) return;
-        const dt = clamp((now - this.lastTime) / 1000, 0.008, 0.05);
-        this.lastTime = now;
-        this.update(dt);
-        this.render();
-        this.rafId = requestAnimationFrame(tick);
-      };
-      this.rafId = requestAnimationFrame(tick);
+    spawnSwishSparks(origin) {
+      const geo = new THREE.SphereGeometry(0.025, 6, 6);
+      for (let i = 0; i < 28; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? '#facc15' : '#fb923c', transparent: true, opacity: 1 });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.copy(origin);
+        this.scene.add(mesh);
+        this.particles.push({
+          mesh,
+          vx: (Math.random() - 0.5) * 2.2,
+          vy: (Math.random() - 0.2) * 2.2,
+          vz: (Math.random() - 0.5) * 2.2,
+          gravity: -4.2,
+          drag: 0.98,
+          life: 0,
+          maxLife: 0.65 + Math.random() * 0.35,
+          grow: 0.3
+        });
+      }
     }
 
-    stop() {
-      this.running = false;
-      if (this.rafId) cancelAnimationFrame(this.rafId);
-      this.rafId = null;
+    clearParticles() {
+      for (const p of this.particles) this.scene.remove(p.mesh);
+      this.particles = [];
     }
 
-    update(dt) {
-      this.elapsed += dt;
-
-      if (this.moodTimer > 0) {
-        this.moodTimer -= dt;
-        if (this.moodTimer <= 0) {
-          this.mood = 'idle';
-          if (!this.pointerActive) this.tilt.target = 0;
-        }
-      }
-      if (this.talkTimer > 0) this.talkTimer = Math.max(0, this.talkTimer - dt);
-      if (this.waveTimer > 0) this.waveTimer = Math.max(0, this.waveTimer - dt);
-
-      if (this.mood === 'sleepy' && Math.random() < dt * 1.15) {
-        const { cx, cy, scale } = this.getAnchor();
-        this.spawnParticles(cx + 44 * scale, cy - 110 * scale, 'zzz', 1);
-      }
-
-      this.blinkTimer -= dt;
-      if (this.blinkTimer <= 0 && !this.isBlinking) {
-        this.isBlinking = true;
-        this.blinkProgress = 0;
-      }
-      if (this.isBlinking) {
-        this.blinkProgress += dt * 11;
-        if (this.blinkProgress >= 2) {
-          this.isBlinking = false;
-          this.blinkProgress = 0;
-          this.blinkTimer = 2.4 + Math.random() * 2.8;
-        }
-      }
-
-      if (!this.pointerActive && this.mood === 'idle') {
-        this.lookX.target = Math.sin(this.elapsed * 0.55) * 0.14;
-        this.lookY.target = Math.cos(this.elapsed * 0.42) * 0.07;
-      } else if (!this.pointerActive && this.mood === 'think') {
-        this.lookX.target = 0.55;
-        this.lookY.target = -0.35;
-      }
-
-      this.lookX.step(dt);
-      this.lookY.step(dt);
-      this.hairSway.target = Math.sin(this.elapsed * 1.9) * 0.35 - this.lookX.velocity * 0.18;
-      this.hairSway.step(dt);
-      this.squashX.step(dt);
-      this.squashY.step(dt);
-      this.jumpY.step(dt);
-      this.tilt.step(dt);
-
+    updateParticles(dt) {
       for (let i = this.particles.length - 1; i >= 0; i--) {
         const p = this.particles[i];
         p.life += dt;
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        p.vy += (p.type === 'zzz' ? -18 : 35) * dt;
-        if (p.life >= p.maxLife) this.particles.splice(i, 1);
-      }
-    }
-
-    render() {
-      const ctx = this.ctx;
-      const w = this.width;
-      const h = this.height;
-      ctx.clearRect(0, 0, w, h);
-      this.drawBackground(ctx, w, h);
-      this.drawCharacter(ctx);
-      this.drawParticles(ctx);
-    }
-
-    drawBackground(ctx, w, h) {
-      const grad = ctx.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, this.scene.top);
-      grad.addColorStop(1, this.scene.bottom);
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
-
-      const { cx, cy, scale } = this.getAnchor();
-      const glow = ctx.createRadialGradient(cx, cy - 30 * scale, 18 * scale, cx, cy - 30 * scale, 210 * scale);
-      glow.addColorStop(0, this.scene.dark ? 'rgba(96, 165, 250, 0.24)' : 'rgba(255, 255, 255, 0.78)');
-      glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, w, h);
-
-      for (const d of this.ambientDots) {
-        const alpha = 0.24 + 0.56 * (0.5 + 0.5 * Math.sin(this.elapsed * d.speed + d.phase));
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = this.scene.starColor;
-        ctx.beginPath();
-        ctx.arc(d.x * w, d.y * h + Math.sin(this.elapsed * 0.6 + d.phase) * 4, d.r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-
-      const shadowScale = clamp(1 + this.jumpY.value / 160, 0.55, 1.15);
-      ctx.save();
-      ctx.fillStyle = this.scene.dark ? 'rgba(2, 6, 23, 0.45)' : 'rgba(100, 116, 139, 0.16)';
-      ctx.beginPath();
-      ctx.ellipse(cx, cy + 162 * scale, 90 * scale * shadowScale, 16 * scale * shadowScale, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    drawCharacter(ctx) {
-      const { cx, cy, scale } = this.getAnchor();
-      const breath = Math.sin(this.elapsed * 2.2) * 3.2;
-      const lx = this.lookX.value;
-      const ly = this.lookY.value;
-      const sway = this.hairSway.value;
-      const headBaseY = -72;
-
-      ctx.save();
-      ctx.translate(cx, cy + this.jumpY.value * scale);
-      ctx.scale(scale * this.squashX.value, scale * this.squashY.value);
-
-      // 1. 后发
-      ctx.save();
-      ctx.translate(-lx * 9 + sway * 2.5, headBaseY + breath * 0.7 - ly * 4);
-      ctx.rotate(this.tilt.value * 0.65 + sway * 0.025);
-      ctx.fillStyle = this.hair.shade;
-      ctx.beginPath();
-      ctx.moveTo(-78, -10);
-      ctx.bezierCurveTo(-96, 55, -94, 128, -68, 168);
-      ctx.quadraticCurveTo(-38, 182, -18, 152);
-      ctx.lineTo(18, 152);
-      ctx.quadraticCurveTo(38, 182, 68, 168);
-      ctx.bezierCurveTo(94, 128, 96, 55, 78, -10);
-      ctx.bezierCurveTo(72, -88, -72, -88, -78, -10);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-
-      // 2. 身体与手臂
-      ctx.save();
-      ctx.translate(lx * 3, breath);
-      this.drawBody(ctx);
-      ctx.restore();
-
-      // 3. 脖颈
-      ctx.save();
-      ctx.translate(lx * 4, breath * 0.6);
-      ctx.fillStyle = '#f5d2be';
-      roundRectPath(ctx, -15, -8, 30, 32, 10);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(180, 120, 95, 0.25)';
-      ctx.beginPath();
-      ctx.ellipse(0, 4, 15, 7, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      // 4. 头部
-      ctx.save();
-      ctx.translate(lx * 7, headBaseY + breath * 0.75 + ly * 4);
-      ctx.rotate(this.tilt.value);
-
-      // 侧耳
-      ctx.fillStyle = '#fde2d2';
-      ctx.beginPath();
-      ctx.ellipse(-66 - lx * 3, 12, 11, 15, -0.15, 0, Math.PI * 2);
-      ctx.ellipse(66 - lx * 3, 12, 11, 15, 0.15, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 脸部轮廓
-      ctx.fillStyle = '#ffe6d8';
-      ctx.beginPath();
-      ctx.moveTo(-66, -12);
-      ctx.bezierCurveTo(-68, 42, -38, 72, 0, 74);
-      ctx.bezierCurveTo(38, 72, 68, 42, 66, -12);
-      ctx.bezierCurveTo(64, -68, -64, -68, -66, -12);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(160, 105, 90, 0.22)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      // 5. 五官
-      ctx.save();
-      ctx.translate(lx * 11, ly * 7);
-      this.drawFaceFeatures(ctx, lx, ly);
-      ctx.restore();
-
-      // 6. 刘海与鬓角
-      ctx.save();
-      ctx.translate(lx * 5, 0);
-      this.drawFrontHair(ctx, sway);
-      ctx.restore();
-
-      // 7. 配饰
-      this.drawAccessory(ctx, lx, ly, sway);
-
-      ctx.restore();
-      ctx.restore();
-    }
-
-    drawBody(ctx) {
-      const isWaving = this.waveTimer > 0 || this.mood === 'wave';
-      const isJumping = this.mood === 'jump';
-
-      // 左臂
-      ctx.save();
-      ctx.translate(-54, 42);
-      ctx.rotate(isJumping ? -2.3 : (0.18 + Math.sin(this.elapsed * 2.2) * 0.04));
-      ctx.fillStyle = this.outfit.shade;
-      roundRectPath(ctx, -14, 0, 26, 86, 13);
-      ctx.fill();
-      ctx.fillStyle = '#ffe6d8';
-      ctx.beginPath();
-      ctx.arc(-1, 88, 12, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      // 右臂
-      ctx.save();
-      ctx.translate(54, 42);
-      let rightAngle = -0.18 - Math.sin(this.elapsed * 2.2) * 0.04;
-      if (isWaving) rightAngle = -2.25 + Math.sin(this.elapsed * 14) * 0.38;
-      else if (isJumping) rightAngle = 2.3;
-      ctx.rotate(rightAngle);
-      ctx.fillStyle = this.outfit.shade;
-      roundRectPath(ctx, -12, 0, 26, 86, 13);
-      ctx.fill();
-      ctx.fillStyle = '#ffe6d8';
-      ctx.beginPath();
-      ctx.arc(1, 88, 12, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      // 躯干
-      ctx.fillStyle = this.outfit.main;
-      ctx.beginPath();
-      ctx.moveTo(-46, 22);
-      ctx.quadraticCurveTo(0, 14, 46, 22);
-      ctx.lineTo(62, 150);
-      ctx.quadraticCurveTo(0, 162, -62, 150);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = this.outfit.shade;
-      ctx.globalAlpha = 0.22;
-      ctx.beginPath();
-      ctx.moveTo(18, 20);
-      ctx.lineTo(46, 22);
-      ctx.lineTo(62, 150);
-      ctx.lineTo(24, 156);
-      ctx.closePath();
-      ctx.fill();
-      ctx.globalAlpha = 1;
-
-      // 领口
-      ctx.fillStyle = this.outfit.collar;
-      ctx.beginPath();
-      ctx.moveTo(-24, 20);
-      ctx.lineTo(0, 48);
-      ctx.lineTo(24, 20);
-      ctx.lineTo(14, 18);
-      ctx.lineTo(0, 34);
-      ctx.lineTo(-14, 18);
-      ctx.closePath();
-      ctx.fill();
-
-      // 领结
-      ctx.fillStyle = this.outfit.accent;
-      ctx.beginPath();
-      ctx.moveTo(0, 45);
-      ctx.lineTo(-14, 38);
-      ctx.lineTo(-14, 52);
-      ctx.closePath();
-      ctx.moveTo(0, 45);
-      ctx.lineTo(14, 38);
-      ctx.lineTo(14, 52);
-      ctx.closePath();
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(0, 45, 5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    drawFaceFeatures(ctx, lx, ly) {
-      const blushAlpha = this.mood === 'shy' ? 0.55 : (this.mood === 'happy' || this.mood === 'jump' ? 0.42 : 0.24);
-      ctx.fillStyle = `rgba(244, 114, 140, ${blushAlpha})`;
-      ctx.beginPath();
-      ctx.ellipse(-36, 24, 15, 8.5, 0, 0, Math.PI * 2);
-      ctx.ellipse(36, 24, 15, 8.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      if (this.mood === 'shy') {
-        ctx.strokeStyle = 'rgba(225, 29, 72, 0.5)';
-        ctx.lineWidth = 1.6;
-        for (const side of [-1, 1]) {
-          const bx = side * 36;
-          for (let k = -1; k <= 1; k++) {
-            ctx.beginPath();
-            ctx.moveTo(bx + k * 6 - 2, 27);
-            ctx.lineTo(bx + k * 6 + 2, 21);
-            ctx.stroke();
-          }
+        p.vx *= p.drag;
+        p.vz *= p.drag;
+        p.vy += p.gravity * dt;
+        p.mesh.position.x += p.vx * dt;
+        p.mesh.position.y += p.vy * dt;
+        p.mesh.position.z += p.vz * dt;
+        const frac = p.life / p.maxLife;
+        p.mesh.scale.setScalar(1 + frac * p.grow);
+        p.mesh.material.opacity = clamp(1 - frac, 0, 1);
+        if (p.life >= p.maxLife) {
+          this.scene.remove(p.mesh);
+          this.particles.splice(i, 1);
         }
       }
-
-      const blinkAmt = this.isBlinking ? (this.blinkProgress <= 1 ? this.blinkProgress : 2 - this.blinkProgress) : 0;
-      this.drawEye(ctx, -28, 4, lx, ly, blinkAmt, -1);
-      this.drawEye(ctx, 28, 4, lx, ly, blinkAmt, 1);
-
-      ctx.strokeStyle = this.hair.shade;
-      ctx.lineWidth = 2.6;
-      ctx.lineCap = 'round';
-      const browLift = this.mood === 'surprised' ? -7 : (this.mood === 'think' ? -3 : 0);
-      ctx.beginPath();
-      ctx.moveTo(-40, -18 + browLift);
-      ctx.quadraticCurveTo(-28, -23 + browLift, -16, -17 + browLift);
-      ctx.stroke();
-
-      const rightThinkLift = this.mood === 'think' ? -5 : 0;
-      ctx.beginPath();
-      ctx.moveTo(16, -17 + browLift + rightThinkLift);
-      ctx.quadraticCurveTo(28, -23 + browLift + rightThinkLift, 40, -18 + browLift);
-      ctx.stroke();
-
-      ctx.fillStyle = 'rgba(180, 115, 95, 0.45)';
-      ctx.beginPath();
-      ctx.arc(0, 21, 1.8, 0, Math.PI * 2);
-      ctx.fill();
-
-      this.drawMouth(ctx);
     }
 
-    drawEye(ctx, ex, ey, lx, ly, blinkAmt, side) {
-      if (this.mood === 'happy' || this.mood === 'jump') {
-        ctx.strokeStyle = '#1e293b';
-        ctx.lineWidth = 3.5;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.arc(ex, ey + 6, 13, Math.PI * 1.15, Math.PI * 1.85);
-        ctx.stroke();
-        return;
+    // ---------- 30 个球星动作骨骼姿态求解器 ----------
+    computePose(dt) {
+      const j = this.joints;
+      const t = this.elapsed;
+
+      // 默认待机姿态（略微屈膝护球呼吸）
+      const p = {
+        rx: 0, ry: 0, rz: 0, px: 0, py: 0, pz: 0,
+        hipY: j.baseHipY - 0.03 + Math.sin(t * 2.2) * 0.012,
+        torsoX: 0.06, torsoY: 0, torsoZ: 0,
+        headX: 0, headY: Math.sin(t * 0.9) * 0.08, headZ: 0,
+        sLx: -0.18, sLy: 0, sLz: 0.16, eLx: -0.55,
+        sRx: -0.35, sRy: 0, sRz: -0.18, eRx: -0.85,
+        hLx: -0.1, hLz: 0.06, kLx: 0.16,
+        hRx: -0.1, hRz: -0.06, kRx: 0.16,
+        mouthguard: false,
+        crown: false,
+        ball: 'holdR'
+      };
+
+      if (!this.activeMove) return p;
+
+      this.moveTime += dt;
+      const dur = this.activeMove.duration;
+      const u = clamp(this.moveTime / dur, 0, 1);
+      const id = this.activeMove.id;
+
+      // 1. 投篮类（库里超远三分 / 撤步三分 / 杜兰特死神干拔 / 急停中投 / 詹姆斯看球干拔）
+      if (id === 'curry_logo3' || id === 'curry_stepback' || id === 'kd_pullup' || id === 'kd_midrange' || id === 'lbj_deep3') {
+        const isStepback = id === 'curry_stepback';
+        const isDeepLook = id === 'lbj_deep3';
+        const crouch = env(u, 0.05, 0.22, 0.34, 0.45);
+        const jump = env(u, 0.34, 0.50, 0.62, 0.80);
+        const follow = env(u, 0.45, 0.54, 0.84, 0.98);
+        const stepZ = isStepback ? env(u, 0.08, 0.28, 0.86, 1.0) * 0.58 : 0;
+
+        p.pz = stepZ;
+        p.py = jump * (id === 'kd_pullup' ? 0.58 : 0.48);
+        p.hipY = j.baseHipY - crouch * 0.24;
+        p.torsoX = crouch * 0.22 - jump * 0.08;
+        p.torsoY = -0.18 * env(u, 0.1, 0.3, 0.85, 1.0);
+        p.headX = isDeepLook && u < 0.3 ? 0.35 : -0.16 * jump;
+        p.sRx = lerp(-0.4, -2.55, Math.max(jump, follow));
+        p.eRx = lerp(-1.35, -0.15, follow);
+        p.sLx = lerp(-0.4, -1.85, Math.max(jump, follow * 0.7));
+        p.eLx = -0.85;
+        p.hLx = -crouch * 0.55; p.kLx = crouch * 1.05 + jump * 0.22;
+        p.hRx = -crouch * 0.55; p.kRx = crouch * 1.05 + jump * 0.22;
+        p.ball = u < 0.46 ? 'holdBoth' : 'shoot';
       }
 
-      if (blinkAmt > 0.78) {
-        ctx.strokeStyle = '#1e293b';
-        ctx.lineWidth = 3;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(ex - 13, ey + 2);
-        ctx.quadraticCurveTo(ex, ey + 6, ex + 13, ey + 2);
-        ctx.stroke();
-        return;
+      // 2. 库里回头不看球三分
+      else if (id === 'curry_lookaway') {
+        const jump = env(u, 0.20, 0.34, 0.44, 0.56);
+        const turn = env(u, 0.50, 0.68, 0.90, 1.0);
+        p.py = jump * 0.46;
+        p.ry = turn * Math.PI * 0.92;
+        p.sRx = jump > 0.1 ? -2.45 : -0.25;
+        p.eRx = jump > 0.1 ? -0.15 : -0.4;
+        p.sRz = turn * -0.95;
+        p.sLz = turn * 0.95;
+        p.headY = turn * 0.22;
+        p.ball = u < 0.34 ? 'holdBoth' : 'shoot';
       }
 
-      const eyeH = this.mood === 'surprised' ? 17 : (this.mood === 'sleepy' ? 9 : 15 * (1 - blinkAmt * 0.7));
-      const eyeW = 14;
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.ellipse(ex, ey, eyeW, Math.max(3, eyeH), 0, 0, Math.PI * 2);
-      ctx.fillStyle = '#ffffff';
-      ctx.fill();
-      ctx.clip();
-
-      const px = ex + lx * 5.2;
-      const py = ey + ly * 3.8;
-      const irisR = this.mood === 'surprised' ? 8.2 : 10.5;
-      const irisGrad = ctx.createLinearGradient(px, py - irisR, px, py + irisR);
-      irisGrad.addColorStop(0, '#1e293b');
-      irisGrad.addColorStop(0.55, this.hair.main);
-      irisGrad.addColorStop(1, this.hair.highlight);
-      ctx.fillStyle = irisGrad;
-      ctx.beginPath();
-      ctx.arc(px, py, irisR, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath();
-      ctx.arc(px, py + 0.5, irisR * 0.45, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(px - 3.6, py - 3.6, 3.2, 0, Math.PI * 2);
-      ctx.arc(px + 3.2, py + 3.2, 1.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      if (this.mood === 'sleepy') {
-        ctx.fillStyle = '#ffe6d8';
-        ctx.fillRect(ex - 18, ey - 20, 36, 17);
+      // 3. 库里嚼牙套
+      else if (id === 'curry_mouthguard') {
+        const w = env(u, 0.05, 0.18, 0.85, 1.0);
+        p.mouthguard = w > 0.1;
+        p.headZ = Math.sin(u * Math.PI * 5) * 0.16 * w;
+        p.headX = Math.sin(u * Math.PI * 10) * 0.08 * w;
+        p.sLz = 0.55 * w; p.eLx = -1.2 * w; // 左手叉腰
+        p.sRx = -0.55 * w; p.eRx = -1.05 * w;
+        p.torsoZ = -0.07 * w;
+        p.ball = 'holdR';
       }
-      ctx.restore();
 
-      ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = 3.2;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.ellipse(ex, ey, eyeW + 0.5, Math.max(3, eyeH), 0, Math.PI * 1.08, Math.PI * 1.92);
-      ctx.stroke();
-
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.moveTo(ex + side * (eyeW - 1), ey - 4);
-      ctx.lineTo(ex + side * (eyeW + 4), ey - 7);
-      ctx.stroke();
-    }
-
-    drawMouth(ctx) {
-      const my = 39;
-      const talkOpen = this.talkTimer > 0 ? Math.abs(Math.sin(this.elapsed * 18)) * 5.5 : 0;
-
-      ctx.strokeStyle = '#9f4f55';
-      ctx.fillStyle = '#f48996';
-      ctx.lineWidth = 2.4;
-      ctx.lineCap = 'round';
-
-      if (this.mood === 'surprised' || this.mood === 'sleepy') {
-        const r = this.mood === 'sleepy' ? 5.5 + Math.sin(this.elapsed * 3) * 1.5 : 6.5;
-        ctx.beginPath();
-        ctx.ellipse(0, my + 2, r * 0.85, r, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      } else if (this.mood === 'shy') {
-        ctx.beginPath();
-        ctx.moveTo(-9, my);
-        ctx.quadraticCurveTo(-4.5, my + 6, 0, my + 1);
-        ctx.quadraticCurveTo(4.5, my + 6, 9, my);
-        ctx.stroke();
-      } else if (this.mood === 'think') {
-        ctx.beginPath();
-        ctx.moveTo(-6, my + 2);
-        ctx.quadraticCurveTo(0, my - 1, 7, my + 2);
-        ctx.stroke();
-      } else if (this.mood === 'happy' || this.mood === 'jump' || this.mood === 'wave' || talkOpen > 2.2) {
-        const h = (this.mood === 'happy' || this.mood === 'jump' ? 9 : 6) + talkOpen;
-        ctx.beginPath();
-        ctx.moveTo(-11, my - 1);
-        ctx.quadraticCurveTo(0, my + h * 1.8, 11, my - 1);
-        ctx.quadraticCurveTo(0, my + 1, -11, my - 1);
-        ctx.fill();
-        ctx.stroke();
-      } else {
-        ctx.beginPath();
-        ctx.moveTo(-9, my);
-        ctx.quadraticCurveTo(0, my + 6 + talkOpen, 9, my);
-        ctx.stroke();
+      // 4. 库里晚安安 (Night Night)
+      else if (id === 'curry_nightnight') {
+        const w = env(u, 0.08, 0.26, 0.84, 1.0);
+        p.headZ = -0.34 * w;
+        p.headX = 0.14 * w;
+        p.torsoZ = -0.1 * w;
+        // 双手合十贴在右侧脸颊边
+        p.sRx = -1.75 * w; p.sRz = 0.32 * w; p.eRx = -1.55 * w;
+        p.sLx = -1.72 * w; p.sLz = -0.62 * w; p.eLx = -1.45 * w;
+        p.ball = 'floor';
       }
-    }
 
-    drawFrontHair(ctx, sway) {
-      ctx.fillStyle = this.hair.main;
-      ctx.beginPath();
-      ctx.moveTo(-72, 10);
-      ctx.bezierCurveTo(-76, -64, -36, -86, 0, -86);
-      ctx.bezierCurveTo(36, -86, 76, -64, 72, 10);
-      ctx.quadraticCurveTo(64, 48, 56 + sway * 1.8, 72);
-      ctx.quadraticCurveTo(50, 20, 52, -16);
-      ctx.lineTo(36, -6);
-      ctx.lineTo(28, -28);
-      ctx.lineTo(14, -4);
-      ctx.lineTo(2, -32);
-      ctx.lineTo(-10, -2);
-      ctx.lineTo(-24, -28);
-      ctx.lineTo(-36, -6);
-      ctx.lineTo(-52, -16);
-      ctx.quadraticCurveTo(-50, 20, -56 + sway * 1.8, 72);
-      ctx.quadraticCurveTo(-64, 48, -72, 10);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.strokeStyle = this.hair.highlight;
-      ctx.globalAlpha = 0.48;
-      ctx.lineWidth = 4.5;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.arc(0, -34, 44, Math.PI * 1.18, Math.PI * 1.46);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(0, -34, 44, Math.PI * 1.56, Math.PI * 1.82);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-
-      ctx.save();
-      ctx.translate(2, -84);
-      ctx.rotate(sway * 0.14 + Math.sin(this.elapsed * 3.1) * 0.08);
-      ctx.strokeStyle = this.hair.main;
-      ctx.lineWidth = 5;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.quadraticCurveTo(18, -26, 2, -36);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    drawAccessory(ctx, lx, ly, sway) {
-      if (this.accessory === 'none') return;
-
-      if (this.accessory === 'catEars') {
-        for (const side of [-1, 1]) {
-          ctx.save();
-          ctx.translate(side * 44 + lx * 4, -66);
-          ctx.rotate(side * 0.25 + sway * 0.06);
-          ctx.fillStyle = this.hair.shade;
-          ctx.beginPath();
-          ctx.moveTo(-20, 12);
-          ctx.lineTo(side * 4, -30);
-          ctx.lineTo(20, 12);
-          ctx.closePath();
-          ctx.fill();
-          ctx.fillStyle = '#fda4af';
-          ctx.beginPath();
-          ctx.moveTo(-11, 8);
-          ctx.lineTo(side * 3, -18);
-          ctx.lineTo(11, 8);
-          ctx.closePath();
-          ctx.fill();
-          ctx.restore();
-        }
-      } else if (this.accessory === 'crown') {
-        ctx.save();
-        ctx.translate(lx * 4, -84);
-        ctx.rotate(sway * 0.04);
-        ctx.fillStyle = '#fbbf24';
-        ctx.strokeStyle = '#d97706';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(-22, 4);
-        ctx.lineTo(-26, -20);
-        ctx.lineTo(-9, -8);
-        ctx.lineTo(0, -26);
-        ctx.lineTo(9, -8);
-        ctx.lineTo(26, -20);
-        ctx.lineTo(22, 4);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#ef4444';
-        ctx.beginPath();
-        ctx.arc(0, -6, 3.2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      } else if (this.accessory === 'bow') {
-        ctx.save();
-        ctx.translate(46 + lx * 4, -58);
-        ctx.rotate(0.32 + sway * 0.07);
-        ctx.fillStyle = '#fb7185';
-        ctx.beginPath();
-        ctx.ellipse(-13, 0, 13, 9, -0.25, 0, Math.PI * 2);
-        ctx.ellipse(13, 0, 13, 9, 0.25, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#ffe4e6';
-        ctx.beginPath();
-        ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      } else if (this.accessory === 'glasses') {
-        ctx.save();
-        ctx.translate(lx * 11, ly * 7);
-        ctx.strokeStyle = '#334155';
-        ctx.lineWidth = 2.6;
-        ctx.beginPath();
-        ctx.arc(-28, 4, 18, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(28, 4, 18, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(-10, 4);
-        ctx.lineTo(10, 4);
-        ctx.stroke();
-        ctx.restore();
+      // 5. 运球变向类（库里变向 / 杜兰特大幅体前变向 / 詹姆斯坦克推土机运球）
+      else if (id === 'curry_crossover' || id === 'kd_crossover' || id === 'lbj_bully') {
+        const w = env(u, 0.05, 0.15, 0.85, 1.0);
+        const freq = id === 'curry_crossover' ? 6 : 4;
+        const sway = Math.sin(u * Math.PI * freq);
+        const wide = id === 'kd_crossover' ? 0.36 : 0.24;
+        p.px = sway * wide * w;
+        p.pz = id === 'lbj_bully' ? -env(u, 0.1, 0.5, 0.75, 1.0) * 0.45 : 0;
+        p.hipY = j.baseHipY - (id === 'lbj_bully' ? 0.25 : 0.20) * w;
+        p.torsoX = (id === 'lbj_bully' ? 0.38 : 0.28) * w;
+        p.torsoY = sway * 0.32 * w;
+        p.sRx = (-0.85 - Math.max(0, sway) * 0.55) * w;
+        p.eRx = -0.95 * w;
+        p.sLx = (-0.85 - Math.max(0, -sway) * 0.55) * w;
+        p.eLx = -0.95 * w;
+        p.hLx = -0.45 * w; p.kLx = 0.85 * w;
+        p.hRx = -0.45 * w; p.kRx = 0.85 * w;
+        p.ball = 'crossover';
       }
-    }
 
-    drawParticles(ctx) {
-      for (const p of this.particles) {
-        const alpha = clamp(1 - p.life / p.maxLife, 0, 1);
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.translate(p.x, p.y);
-        const s = p.size * (0.75 + 0.35 * (p.life / p.maxLife));
+      // 6. 抖肩庆祝 / 杜兰特罚球前抖肩
+      else if (id === 'curry_shimmy' || id === 'kd_ft_shimmy') {
+        const w = env(u, 0.06, 0.16, 0.86, 1.0);
+        const shim = Math.sin(u * Math.PI * 12);
+        p.torsoY = shim * 0.26 * w;
+        p.torsoZ = shim * 0.12 * w;
+        p.headZ = -shim * 0.1 * w;
+        p.sRx = -0.75 * w + shim * 0.35 * w; p.eRx = -1.15 * w;
+        p.sLx = -0.75 * w - shim * 0.35 * w; p.eLx = -1.15 * w;
+        p.hipY = j.baseHipY - 0.12 * w;
+        p.hLx = -0.25 * w; p.kLx = 0.5 * w;
+        p.hRx = -0.25 * w; p.kRx = 0.5 * w;
+        p.ball = id === 'kd_ft_shimmy' ? 'dribbleR' : 'floor';
+      }
 
-        if (p.type === 'heart') {
-          ctx.fillStyle = '#fb7185';
-          ctx.beginPath();
-          ctx.moveTo(0, s * 0.35);
-          ctx.bezierCurveTo(-s * 0.7, -s * 0.35, -s * 0.45, -s * 0.9, 0, -s * 0.35);
-          ctx.bezierCurveTo(s * 0.45, -s * 0.9, s * 0.7, -s * 0.35, 0, s * 0.35);
-          ctx.fill();
-        } else if (p.type === 'star') {
-          ctx.fillStyle = '#facc15';
-          ctx.beginPath();
-          for (let i = 0; i < 5; i++) {
-            const outer = (i * 2 * Math.PI) / 5 - Math.PI / 2;
-            const inner = outer + Math.PI / 5;
-            ctx.lineTo(Math.cos(outer) * s * 0.6, Math.sin(outer) * s * 0.6);
-            ctx.lineTo(Math.cos(inner) * s * 0.25, Math.sin(inner) * s * 0.25);
-          }
-          ctx.closePath();
-          ctx.fill();
-        } else if (p.type === 'zzz') {
-          ctx.fillStyle = '#93c5fd';
-          ctx.font = `bold ${Math.round(s * 1.15)}px sans-serif`;
-          ctx.fillText('Z', 0, 0);
+      // 7. 库里抛投
+      else if (id === 'curry_floater') {
+        const jump = env(u, 0.22, 0.42, 0.56, 0.78);
+        p.py = jump * 0.55;
+        p.pz = -env(u, 0.05, 0.45, 0.78, 1.0) * 0.5;
+        p.sRx = -2.4 * jump; p.eRx = -0.25;
+        p.hRx = -0.75 * jump; p.kRx = 1.25 * jump; // 单腿高抬膝
+        p.hLx = 0.15 * jump; p.kLx = 0.1;
+        p.ball = u < 0.44 ? 'holdR' : 'shoot';
+      }
+
+      // 8. 假摔倒地（库里 / 杜兰特 / 詹姆斯夸张假摔）
+      else if (id === 'curry_flop' || id === 'kd_flop' || id === 'lbj_flop') {
+        const fly = env(u, 0.08, 0.26, 0.68, 0.94);
+        const rise = smoothstep(0.68, 0.96, u);
+        // 向后仰面摔倒到地板上再爬起
+        p.rx = -1.48 * fly * (1 - rise * 0.95);
+        p.py = Math.sin(clamp(u / 0.35, 0, 1) * Math.PI) * 0.28 - fly * 0.72 * (1 - rise);
+        p.pz = fly * 0.65;
+        p.sRx = -2.1 * fly; p.sRz = -0.85 * fly; p.eRx = id === 'lbj_flop' ? -1.45 * fly : -0.35; // 詹姆斯捂脸！
+        p.sLx = -2.1 * fly; p.sLz = 0.85 * fly; p.eLx = id === 'lbj_flop' ? -1.45 * fly : -0.35;
+        p.hLx = -0.35 * fly; p.kLx = 0.55 * fly;
+        p.hRx = -0.55 * fly; p.kRx = 0.75 * fly;
+        p.headX = -0.35 * fly;
+        p.ball = 'floor';
+      }
+
+      // 9. 库里指戒指庆祝
+      else if (id === 'curry_ringme') {
+        const w = env(u, 0.08, 0.22, 0.84, 1.0);
+        const tap = Math.sin(u * Math.PI * 10) * 0.08;
+        p.sLx = -1.75 * w; p.sLz = -0.25 * w; p.eLx = -0.85 * w;
+        p.sRx = (-1.65 + tap) * w; p.sRz = 0.42 * w; p.eRx = -1.15 * w;
+        p.headX = -0.15 * w;
+        p.torsoX = -0.08 * w;
+        p.ball = 'floor';
+      }
+
+      // 10. 金鸡独立后仰 / 詹姆斯背身后仰跳投
+      else if (id === 'kd_fadeaway' || id === 'lbj_fadeaway') {
+        const fade = env(u, 0.22, 0.44, 0.60, 0.82);
+        const spin = id === 'lbj_fadeaway' ? env(u, 0.04, 0.24, 0.85, 1.0) * 0.65 : 0.25 * fade;
+        p.py = fade * 0.52;
+        p.pz = fade * 0.42;
+        p.rx = -0.24 * fade;
+        p.ry = -spin;
+        p.sRx = -2.55 * fade; p.eRx = -0.18;
+        p.sLx = -1.7 * fade; p.eLx = -0.85;
+        p.hRx = -0.95 * fade; p.kRx = 1.35 * fade; // 金鸡独立抬膝
+        p.ball = u < 0.46 ? 'holdBoth' : 'shoot';
+      }
+
+      // 11. 暴扣类（杜兰特长臂死亡隔扣 / 詹姆斯战斧劈扣）
+      else if (id === 'kd_dunk' || id === 'lbj_tomahawk') {
+        const run = env(u, 0.04, 0.25, 0.72, 0.96);
+        const jump = env(u, 0.24, 0.46, 0.60, 0.82);
+        const slam = smoothstep(0.45, 0.60, u) * (1 - smoothstep(0.75, 0.95, u));
+        p.pz = -run * 0.95;
+        p.py = jump * 0.92;
+        p.torsoX = -0.18 * jump + 0.35 * slam;
+        // 战斧拉弓到脑后再狠狠劈下
+        p.sRx = jump > 0 ? lerp(-3.15, -1.15, slam) : -0.35;
+        p.sRz = -0.35 * jump;
+        p.eRx = lerp(-0.55, -0.15, slam);
+        p.sLx = -0.8 * jump; p.sLz = 0.65 * jump;
+        p.hLx = -0.55 * jump; p.kLx = 1.05 * jump;
+        p.hRx = 0.25 * jump; p.kRx = 0.75 * jump;
+        p.ball = u < 0.56 ? 'holdR' : 'dunk';
+      }
+
+      // 12. 杜兰特招牌挠头
+      else if (id === 'kd_scratch') {
+        const w = env(u, 0.08, 0.24, 0.84, 1.0);
+        const rub = Math.sin(u * Math.PI * 10) * 0.14;
+        p.sRx = -2.45 * w; p.sRz = 0.32 * w; p.eRx = (-1.65 + rub) * w;
+        p.sLz = 0.52 * w; p.eLx = -1.25 * w;
+        p.headZ = 0.18 * w; p.headX = 0.1 * w;
+        p.ball = 'floor';
+      }
+
+      // 13. 杜兰特死神收割庆祝
+      else if (id === 'kd_reaper') {
+        const w = env(u, 0.08, 0.22, 0.84, 1.0);
+        const slash = Math.sin(u * Math.PI * 3);
+        p.torsoY = slash * 0.55 * w;
+        p.sRx = -1.45 * w; p.sRz = (-0.8 + slash * 0.7) * w; p.eRx = -0.4 * w;
+        p.sLx = -1.45 * w; p.sLz = (0.8 + slash * 0.7) * w; p.eLx = -0.4 * w;
+        p.hipY = j.baseHipY - 0.16 * w;
+        p.ball = 'floor';
+      }
+
+      // 14. 杜兰特摊手抱怨裁判
+      else if (id === 'kd_handsout') {
+        const w = env(u, 0.08, 0.22, 0.86, 1.0);
+        p.sRx = -0.85 * w; p.sRz = -0.95 * w; p.eRx = -0.55 * w;
+        p.sLx = -0.85 * w; p.sLz = 0.95 * w; p.eLx = -0.55 * w;
+        p.headY = Math.sin(u * Math.PI * 6) * 0.38 * w;
+        p.torsoX = -0.1 * w;
+        p.ball = 'floor';
+      }
+
+      // 15. 詹姆斯招牌霸王步 (The Silencer)
+      else if (id === 'lbj_silencer') {
+        const w = env(u, 0.05, 0.15, 0.88, 1.0);
+        const step1 = env(u, 0.12, 0.24, 0.30, 0.42);
+        const step2 = env(u, 0.40, 0.52, 0.58, 0.70);
+        const thump = env(u, 0.68, 0.76, 0.86, 0.96);
+        const press = Math.sin(clamp((u - 0.1) / 0.55, 0, 1) * Math.PI * 4);
+        // 双手向下猛压两次 + 高抬腿重重踏步 + 捶胸怒吼！
+        p.pz = -0.35 * env(u, 0.1, 0.65, 0.85, 1.0);
+        p.hipY = j.baseHipY - 0.18 * w;
+        p.torsoX = (0.14 - thump * 0.28) * w;
+        p.headX = -0.25 * thump;
+        p.hLx = -1.15 * step1; p.kLx = 1.45 * step1 + 0.35 * w;
+        p.hRx = -1.15 * step2; p.kRx = 1.45 * step2 + 0.35 * w;
+        if (thump > 0.15) {
+          // 捶胸
+          const beat = Math.sin(u * Math.PI * 16) * 0.25;
+          p.sRx = -1.25; p.sRz = 0.45 + beat; p.eRx = -1.45;
+          p.sLx = -1.25; p.sLz = -0.45 - beat; p.eLx = -1.45;
         } else {
-          ctx.fillStyle = '#38bdf8';
-          ctx.beginPath();
-          ctx.moveTo(0, -s * 0.6);
-          ctx.quadraticCurveTo(s * 0.1, -s * 0.1, s * 0.6, 0);
-          ctx.quadraticCurveTo(s * 0.1, s * 0.1, 0, s * 0.6);
-          ctx.quadraticCurveTo(-s * 0.1, s * 0.1, -s * 0.6, 0);
-          ctx.quadraticCurveTo(-s * 0.1, -s * 0.1, 0, -s * 0.6);
-          ctx.fill();
+          // 双手下压
+          p.sRx = (-0.95 + press * 0.35) * w; p.sRz = -0.32 * w; p.eRx = -0.65 * w;
+          p.sLx = (-0.95 + press * 0.35) * w; p.sLz = 0.32 * w; p.eLx = -0.65 * w;
         }
-        ctx.restore();
+        p.ball = 'floor';
       }
+
+      // 16. 詹姆斯经典抛镁粉 (Chalk Toss)
+      else if (id === 'lbj_chalk') {
+        const rub = env(u, 0.05, 0.18, 0.32, 0.42);
+        const toss = env(u, 0.36, 0.50, 0.82, 0.96);
+        if (u >= 0.44 && !this.chalkSpawned) {
+          this.chalkSpawned = true;
+          const pos = new THREE.Vector3(0, 2.25 * this.playerRoot.scale.y, 0.22);
+          this.spawnChalkBurst(pos);
+        }
+        if (rub > toss) {
+          // 双手在胸前揉搓镁粉
+          const r = Math.sin(u * Math.PI * 16) * 0.12;
+          p.sRx = -1.1; p.sRz = 0.45 + r; p.eRx = -1.2;
+          p.sLx = -1.1; p.sLz = -0.45 - r; p.eLx = -1.2;
+          p.headX = 0.25 * rub;
+        } else {
+          // 仰天双臂大张高抛镁粉！
+          p.headX = -0.58 * toss;
+          p.torsoX = -0.22 * toss;
+          p.sRx = -2.45 * toss; p.sRz = -0.78 * toss; p.eRx = -0.2;
+          p.sLx = -2.45 * toss; p.sLz = 0.78 * toss; p.eLx = -0.2;
+        }
+        p.ball = 'floor';
+      }
+
+      // 17. 詹姆斯戴皇冠庆祝 (Crown Me)
+      else if (id === 'lbj_crown') {
+        const w = env(u, 0.08, 0.24, 0.85, 1.0);
+        const place = smoothstep(0.28, 0.52, u);
+        p.crown = u > 0.34 && u < 0.96;
+        p.sRx = -2.55 * w; p.sRz = 0.28 * w; p.eRx = lerp(-1.25, -1.62, place) * w;
+        p.sLx = -0.35; p.sLz = 0.48 * w; p.eLx = -1.1 * w;
+        p.headX = -0.1 * place + Math.sin(u * Math.PI * 4) * 0.08 * place;
+        p.ball = 'floor';
+      }
+
+      // 18. 詹姆斯追身钉板大帽
+      else if (id === 'lbj_block') {
+        const jump = env(u, 0.20, 0.42, 0.56, 0.80);
+        const swat = smoothstep(0.42, 0.56, u);
+        p.pz = -env(u, 0.05, 0.45, 0.78, 1.0) * 0.75;
+        p.py = jump * 0.88;
+        p.sRx = lerp(-2.9, -1.5, swat) * jump; p.eRx = -0.1;
+        p.sLx = -2.3 * jump; p.eLx = -0.2;
+        p.hLx = -0.45 * jump; p.kLx = 0.85 * jump;
+        p.hRx = 0.2 * jump; p.kRx = 0.65 * jump;
+        p.ball = u < 0.46 ? 'holdR' : 'block';
+      }
+
+      // 19. 詹姆斯下压冷静手势
+      else if (id === 'lbj_calmdown') {
+        const w = env(u, 0.08, 0.22, 0.86, 1.0);
+        const press = Math.sin(u * Math.PI * 6) * 0.22;
+        p.sRx = (-0.95 + press) * w; p.sRz = -0.25 * w; p.eRx = -0.65 * w;
+        p.sLx = (-0.95 + press) * w; p.sLz = 0.25 * w; p.eLx = -0.65 * w;
+        p.headX = -0.18 * w;
+        p.ball = 'floor';
+      }
+
+      if (u >= 1) {
+        this.activeMove = null;
+        if (this.callbacks.onMoveEnd) this.callbacks.onMoveEnd();
+      }
+      return p;
+    }
+
+    applyPose(p, dt) {
+      const j = this.joints;
+      const k = clamp(dt * 14, 0.1, 0.45);
+
+      j.root.position.set(
+        lerp(j.root.position.x, p.px, k),
+        lerp(j.root.position.y, p.py, k),
+        lerp(j.root.position.z, p.pz, k)
+      );
+      j.root.rotation.set(
+        lerp(j.root.rotation.x, p.rx, k),
+        lerp(j.root.rotation.y, p.ry, k),
+        lerp(j.root.rotation.z, p.rz, k)
+      );
+
+      j.hips.position.y = lerp(j.hips.position.y, p.hipY, k);
+      j.torso.rotation.set(lerp(j.torso.rotation.x, p.torsoX, k), lerp(j.torso.rotation.y, p.torsoY, k), lerp(j.torso.rotation.z, p.torsoZ, k));
+      j.head.rotation.set(lerp(j.head.rotation.x, p.headX, k), lerp(j.head.rotation.y, p.headY, k), lerp(j.head.rotation.z, p.headZ, k));
+
+      j.shoulderL.rotation.set(lerp(j.shoulderL.rotation.x, p.sLx, k), lerp(j.shoulderL.rotation.y, p.sLy, k), lerp(j.shoulderL.rotation.z, p.sLz, k));
+      j.elbowL.rotation.x = lerp(j.elbowL.rotation.x, p.eLx, k);
+      j.shoulderR.rotation.set(lerp(j.shoulderR.rotation.x, p.sRx, k), lerp(j.shoulderR.rotation.y, p.sRy, k), lerp(j.shoulderR.rotation.z, p.sRz, k));
+      j.elbowR.rotation.x = lerp(j.elbowR.rotation.x, p.eRx, k);
+
+      j.hipL.rotation.set(lerp(j.hipL.rotation.x, p.hLx, k), 0, lerp(j.hipL.rotation.z, p.hLz, k));
+      j.kneeL.rotation.x = lerp(j.kneeL.rotation.x, p.kLx, k);
+      j.hipR.rotation.set(lerp(j.hipR.rotation.x, p.hRx, k), 0, lerp(j.hipR.rotation.z, p.hRz, k));
+      j.kneeR.rotation.x = lerp(j.kneeR.rotation.x, p.kRx, k);
+
+      // 特殊 3D 道具（库里牙套 / 詹姆斯皇冠）
+      j.mouthguard.visible = !!p.mouthguard;
+      if (p.mouthguard) {
+        j.mouthguard.rotation.z = -0.35 + Math.sin(this.elapsed * 18) * 0.28;
+      }
+      j.crown.visible = !!p.crown;
+
+      this.updateBall(p.ball, dt);
+    }
+
+    updateBall(mode, dt) {
+      const j = this.joints;
+      const rHand = new THREE.Vector3();
+      const lHand = new THREE.Vector3();
+      j.handR.getWorldPosition(rHand);
+      j.handL.getWorldPosition(lHand);
+
+      if (mode === 'holdR') {
+        this.ball.position.lerp(new THREE.Vector3(rHand.x + 0.04, rHand.y - 0.06, rHand.z + 0.08), 0.35);
+      } else if (mode === 'holdBoth') {
+        const mid = rHand.clone().add(lHand).multiplyScalar(0.5);
+        this.ball.position.lerp(new THREE.Vector3(mid.x, mid.y + 0.06, mid.z + 0.09), 0.4);
+      } else if (mode === 'dribbleR') {
+        const b = Math.abs(Math.sin(this.elapsed * 9));
+        this.ball.position.set(rHand.x + 0.06, lerp(0.13, rHand.y - 0.1, b), rHand.z + 0.14);
+        this.ball.rotation.x += dt * 8;
+      } else if (mode === 'crossover') {
+        const s = Math.sin(this.elapsed * 11);
+        const b = Math.abs(Math.cos(this.elapsed * 11));
+        this.ball.position.set(s * 0.36 + j.root.position.x, lerp(0.13, 0.72, b), j.root.position.z + 0.36);
+        this.ball.rotation.z -= s * dt * 12;
+      } else if (mode === 'shoot') {
+        if (!this.shotTriggered) {
+          this.shotTriggered = true;
+          this.shotStartPos.copy(rHand);
+          this.shotElapsed = 0;
+        }
+        this.shotElapsed += dt;
+        const f = clamp(this.shotElapsed / 0.85, 0, 1);
+        const start = this.shotStartPos;
+        const end = this.shotTargetPos;
+        const arc = Math.sin(f * Math.PI) * 1.95;
+        this.ball.position.set(lerp(start.x, end.x, f), lerp(start.y, end.y, f) + arc, lerp(start.z, end.z, f));
+        this.ball.rotation.x -= dt * 14;
+        if (f > 0.92 && !this.swishBurstDone) {
+          this.swishBurstDone = true;
+          this.spawnSwishSparks(end);
+        }
+      } else if (mode === 'dunk') {
+        const target = new THREE.Vector3(0, 2.95, -3.27);
+        this.ball.position.lerp(target, 0.25);
+        if (!this.swishBurstDone) {
+          this.swishBurstDone = true;
+          this.spawnSwishSparks(target);
+        }
+      } else if (mode === 'block') {
+        this.ball.position.x += dt * 4.5;
+        this.ball.position.y += dt * 1.8;
+        this.ball.position.z -= dt * 3.5;
+        this.ball.rotation.x += dt * 18;
+      } else if (mode === 'floor') {
+        this.ball.position.lerp(new THREE.Vector3(0.68, 0.125, 0.45), 0.14);
+      }
+
+      // 篮网轻微晃动复原
+      if (this.hoopNet) {
+        const netSway = this.swishBurstDone && this.activeMove ? Math.sin(this.elapsed * 26) * 0.08 : 0;
+        this.hoopNet.rotation.z = lerp(this.hoopNet.rotation.z, netSway, 0.2);
+      }
+    }
+
+    bindEvents() {
+      const dom = this.renderer.domElement;
+      let isDragging = false;
+      let downX = 0, downY = 0;
+      let lastX = 0, lastY = 0;
+      let movedDist = 0;
+
+      dom.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        downX = lastX = e.clientX;
+        downY = lastY = e.clientY;
+        movedDist = 0;
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        movedDist += Math.hypot(dx, dy);
+
+        this.targetAzimuth -= dx * 0.0085;
+        this.targetElevation = clamp(this.targetElevation + dy * 0.0055, -0.05, 0.65);
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        if (movedDist < 10) {
+          this.handleTap(e.clientX, e.clientY);
+        }
+      });
+
+      dom.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        this.targetDistance = clamp(this.targetDistance + e.deltaY * 0.0025, 2.4, 6.8);
+      }, { passive: false });
+
+      // 移动端双指缩放
+      let pinchStart = 0;
+      dom.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+          pinchStart = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+        }
+      }, { passive: true });
+      dom.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && pinchStart > 0) {
+          const dist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          this.targetDistance = clamp(this.targetDistance - (dist - pinchStart) * 0.01, 2.4, 6.8);
+          pinchStart = dist;
+        }
+      }, { passive: true });
+    }
+
+    handleTap(clientX, clientY) {
+      const rect = this.renderer.domElement.getBoundingClientRect();
+      this.pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      this.pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+      this.raycaster.setFromCamera(this.pointer, this.camera);
+      const hits = this.raycaster.intersectObjects(this.hitMeshes, false);
+      if (hits.length > 0) {
+        const zone = hits[0].object.userData.zone || 'torso';
+        this.triggerZone(zone);
+      }
+    }
+
+    start() {
+      let last = performance.now();
+      const loop = (now) => {
+        requestAnimationFrame(loop);
+        const dt = clamp((now - last) / 1000, 0.008, 0.05);
+        last = now;
+        this.elapsed += dt;
+
+        // 平滑轨道相机
+        this.camAzimuth = lerp(this.camAzimuth, this.targetAzimuth, 0.14);
+        this.camElevation = lerp(this.camElevation, this.targetElevation, 0.14);
+        this.camDistance = lerp(this.camDistance, this.targetDistance, 0.14);
+
+        const lookTargetY = 1.25;
+        this.camera.position.set(
+          Math.sin(this.camAzimuth) * Math.cos(this.camElevation) * this.camDistance,
+          lookTargetY + Math.sin(this.camElevation) * this.camDistance,
+          Math.cos(this.camAzimuth) * Math.cos(this.camElevation) * this.camDistance
+        );
+        this.camera.lookAt(0, lookTargetY, 0);
+
+        const pose = this.computePose(dt);
+        this.applyPose(pose, dt);
+        this.updateParticles(dt);
+
+        this.renderer.render(this.scene, this.camera);
+      };
+      requestAnimationFrame(loop);
     }
   }
 
-  global.AvatarEngine = AvatarEngine;
+  global.NBA3DEngine = NBA3DEngine;
 })(window);
 
 </script>
 <script>
-// 网站主交互控制逻辑：画布事件、聊天记录、换装、好感度、音效与截图导出
+// 3D 球星互动主控：球星切换、身体部位触发提示、10 动作栏、音效与视角复位
 (function () {
-  const {
-    HAIR_PRESETS,
-    OUTFIT_PRESETS,
-    ACCESSORY_PRESETS,
-    SCENE_PRESETS,
-    QUICK_ACTIONS,
-    QUICK_CHATS,
-    ZONE_REACTIONS,
-    ACTION_LINES,
-    pickRandom,
-    getAffinityInfo,
-    replyToMessage
-  } = window.AvatarDialogue;
-
-  const STORAGE_KEY = 'web_interactive_avatar_v1';
-
-  const state = {
-    avatarName: '小星',
-    points: 0,
-    soundOn: true,
-    activeTab: 'chat',
-    appearance: {
-      hairId: 'navy',
-      outfitId: 'academy',
-      accessoryId: 'catEars',
-      sceneId: 'night'
-    },
-    messages: []
-  };
-
-  let engine = null;
-  let bubbleTimer = null;
-  let toastTimer = null;
-  let tapStreak = 0;
-  let lastTapAt = 0;
-  let pointerDownPos = null;
-  let pointerDragged = false;
-
   const $ = (id) => document.getElementById(id);
+  let engine = null;
+  let currentId = 'curry';
+  let bannerTimer = null;
 
-  function loadState() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-      const saved = JSON.parse(raw);
-      if (saved.avatarName) state.avatarName = saved.avatarName;
-      if (typeof saved.points === 'number') state.points = saved.points;
-      if (typeof saved.soundOn === 'boolean') state.soundOn = saved.soundOn;
-      if (saved.appearance) Object.assign(state.appearance, saved.appearance);
-      if (Array.isArray(saved.messages)) state.messages = saved.messages.slice(-30);
-    } catch (e) {
-      // 忽略本地存储异常
-    }
-  }
-
-  function saveState() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        avatarName: state.avatarName,
-        points: state.points,
-        soundOn: state.soundOn,
-        appearance: state.appearance,
-        messages: state.messages.slice(-30)
-      }));
-    } catch (e) {
-      // 忽略本地存储异常
-    }
-  }
-
-  function showToast(msg) {
-    const el = $('toast');
-    el.textContent = msg;
-    el.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
-  }
-
-  function showBubble(text) {
-    const el = $('speechBubble');
-    $('speechText').textContent = text;
-    el.classList.add('show');
-    clearTimeout(bubbleTimer);
-    bubbleTimer = setTimeout(() => el.classList.remove('show'), 4500);
-  }
-
-  function updateTheme() {
-    const scene = SCENE_PRESETS.find((s) => s.id === state.appearance.sceneId) || SCENE_PRESETS[0];
-    document.body.classList.toggle('theme-light', !scene.dark);
-    document.body.classList.toggle('theme-dark', !!scene.dark);
-  }
-
-  function renderHud() {
-    const info = getAffinityInfo(state.points);
-    $('avatarName').textContent = state.avatarName;
-    $('levelTag').textContent = `Lv.${info.level} ${info.title}`;
-    $('affinityPoints').textContent = `❤ ${info.points}`;
-    $('progressFill').style.width = `${info.percent}%`;
-    $('chatInput').placeholder = `跟 ${state.avatarName} 说句话吧（回车发送）...`;
-    $('btnSound').textContent = state.soundOn ? '🔊 音效' : '🔇 静音';
-    window.AvatarSound.setEnabled(state.soundOn);
-  }
-
-  function addAffinity(delta) {
-    const prev = getAffinityInfo(state.points).level;
-    state.points += delta;
-    const next = getAffinityInfo(state.points);
-    renderHud();
-    saveState();
-    if (next.level > prev) {
-      showToast(`🎉 好感度升级：Lv.${next.level} ${next.title}`);
-      window.AvatarSound.play('levelup');
-      if (engine) engine.triggerMood('jump', 3.2, 'heart');
-    }
-  }
-
-  function appendMessage(role, text) {
-    state.messages.push({ role, text, time: formatTime() });
-    if (state.messages.length > 40) state.messages.shift();
-    renderChatLog();
-    saveState();
-  }
-
-  function formatTime() {
-    const d = new Date();
-    const pad = (n) => String(n).padStart(2, '0');
-    return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  }
-
-  function renderChatLog() {
-    const container = $('chatLog');
-    container.innerHTML = '';
-    for (const m of state.messages) {
-      const row = document.createElement('div');
-      row.className = `msg-row ${m.role === 'user' ? 'msg-user' : 'msg-bot'}`;
-      const bubble = document.createElement('div');
-      bubble.className = 'msg-bubble';
-      bubble.textContent = m.text;
-      const meta = document.createElement('span');
-      meta.className = 'msg-time';
-      meta.textContent = m.time || '';
-      row.appendChild(bubble);
-      row.appendChild(meta);
-      container.appendChild(row);
-    }
-    container.scrollTop = container.scrollHeight;
-  }
-
-  function renderQuickActions() {
-    const bar = $('actionBar');
-    bar.innerHTML = '';
-    for (const act of QUICK_ACTIONS) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'action-btn';
-      btn.dataset.id = act.id;
-      btn.innerHTML = `<span>${act.icon}</span><span>${act.label}</span>`;
-      btn.addEventListener('click', () => triggerAction(act.id, btn));
-      bar.appendChild(btn);
-    }
-  }
-
-  function triggerAction(mood, btnEl) {
-    const particleMap = {
-      happy: 'heart',
-      shy: 'heart',
-      wave: 'star',
-      jump: 'star',
-      surprised: 'sparkle',
-      think: 'sparkle',
-      sleepy: 'zzz'
-    };
-    const soundMap = {
-      happy: 'happy',
-      shy: 'poke',
-      wave: 'wave',
-      jump: 'levelup',
-      surprised: 'poke',
-      think: 'click',
-      sleepy: 'click'
-    };
-    document.querySelectorAll('.action-btn').forEach((b) => b.classList.remove('active'));
-    if (btnEl) btnEl.classList.add('active');
-
-    engine.triggerMood(mood, 3.6, particleMap[mood] || 'sparkle');
-    window.AvatarSound.play(soundMap[mood] || 'click');
-    showBubble(ACTION_LINES[mood] || '收到！');
-    addAffinity(1);
-    setTimeout(() => {
-      if (btnEl) btnEl.classList.remove('active');
-    }, 1800);
-  }
-
-  function renderQuickChats() {
-    const wrap = $('quickChats');
+  function renderPlayerTabs() {
+    const wrap = $('playerTabs');
     wrap.innerHTML = '';
-    for (const phrase of QUICK_CHATS) {
+    const order = ['curry', 'durant', 'lebron'];
+    for (const id of order) {
+      const p = window.NBA_PLAYERS[id];
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'quick-pill';
-      btn.textContent = phrase;
-      btn.addEventListener('click', () => handleSend(phrase));
+      btn.className = `player-tab ${id === currentId ? 'active' : ''}`;
+      btn.innerHTML = `<span class="num">#${p.number}</span><span>${p.shortName}</span>`;
+      btn.addEventListener('click', () => selectPlayer(id));
       wrap.appendChild(btn);
     }
   }
 
-  function handleSend(overrideText) {
-    const input = $('chatInput');
-    const text = (overrideText !== undefined ? overrideText : input.value).trim();
-    if (!text) return;
-    if (overrideText === undefined) input.value = '';
-
-    appendMessage('user', text);
-    const res = replyToMessage(text);
-    engine.triggerMood(res.mood, 3.6, res.particle);
-    window.AvatarSound.play(res.mood === 'jump' ? 'wave' : 'happy');
-    showBubble(res.reply);
-    appendMessage('bot', res.reply);
-    addAffinity(res.affinityDelta);
-  }
-
-  function renderWardrobe() {
-    renderSwatchGroup('hairSwatches', HAIR_PRESETS, 'hairId');
-    renderSwatchGroup('outfitSwatches', OUTFIT_PRESETS, 'outfitId');
-    renderTagGroup('accessoryTags', ACCESSORY_PRESETS, 'accessoryId');
-    renderTagGroup('sceneTags', SCENE_PRESETS, 'sceneId');
-  }
-
-  function renderSwatchGroup(containerId, list, field) {
-    const wrap = $(containerId);
-    wrap.innerHTML = '';
-    for (const item of list) {
+  function renderMoves() {
+    const p = window.NBA_PLAYERS[currentId];
+    $('playerMeta').textContent = `${p.name} · ${p.tag} · ${p.heightText}`;
+    const list = $('moveList');
+    list.innerHTML = '';
+    p.moves.forEach((m, idx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `swatch-card ${state.appearance[field] === item.id ? 'selected' : ''}`;
-      btn.innerHTML = `<span class="swatch-dot" style="background:${item.main}"></span><span class="swatch-name">${item.name}</span>`;
-      btn.addEventListener('click', () => updateAppearance(field, item.id));
-      wrap.appendChild(btn);
-    }
-  }
-
-  function renderTagGroup(containerId, list, field) {
-    const wrap = $(containerId);
-    wrap.innerHTML = '';
-    for (const item of list) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `tag-pill ${state.appearance[field] === item.id ? 'selected' : ''}`;
-      btn.textContent = item.name;
-      btn.addEventListener('click', () => updateAppearance(field, item.id));
-      wrap.appendChild(btn);
-    }
-  }
-
-  function updateAppearance(field, value) {
-    state.appearance[field] = value;
-    engine.setAppearance(state.appearance);
-    engine.triggerMood('happy', 2.0, 'sparkle');
-    window.AvatarSound.play('click');
-    updateTheme();
-    renderWardrobe();
-    saveState();
-  }
-
-  function bindCanvasEvents(canvas) {
-    function getPos(evt) {
-      const rect = canvas.getBoundingClientRect();
-      return { x: evt.clientX - rect.left, y: evt.clientY - rect.top };
-    }
-
-    // 桌面端鼠标悬停即跟随视线，按住点击触发部位互动
-    canvas.addEventListener('pointerdown', (e) => {
-      const pos = getPos(e);
-      pointerDownPos = pos;
-      pointerDragged = false;
-      engine.setPointer(pos.x, pos.y);
-    });
-
-    canvas.addEventListener('pointermove', (e) => {
-      const pos = getPos(e);
-      engine.setPointer(pos.x, pos.y);
-      const zone = engine.hitTest(pos.x, pos.y);
-      canvas.style.cursor = zone === 'bg' ? 'default' : 'pointer';
-      if (pointerDownPos) {
-        if (Math.hypot(pos.x - pointerDownPos.x, pos.y - pointerDownPos.y) > 12) {
-          pointerDragged = true;
-        }
-      }
-    });
-
-    canvas.addEventListener('pointerup', (e) => {
-      const pos = getPos(e);
-      if (pointerDownPos && !pointerDragged) {
-        handleCanvasTap(pos.x, pos.y);
-      }
-      pointerDownPos = null;
-      pointerDragged = false;
-      if (e.pointerType !== 'mouse') {
-        engine.releasePointer();
-      }
-    });
-
-    canvas.addEventListener('pointerleave', () => {
-      pointerDownPos = null;
-      pointerDragged = false;
-      engine.releasePointer();
-    });
-  }
-
-  function handleCanvasTap(x, y) {
-    const now = Date.now();
-    tapStreak = now - lastTapAt < 450 ? tapStreak + 1 : 1;
-    lastTapAt = now;
-
-    const zone = engine.hitTest(x, y);
-    if (zone === 'bg') {
-      engine.spawnParticles(x, y, 'sparkle', 5);
-      window.AvatarSound.play('click');
-      return;
-    }
-
-    const reaction = tapStreak >= 5 ? ZONE_REACTIONS.dizzy : ZONE_REACTIONS[zone];
-    if (tapStreak >= 5) tapStreak = 0;
-
-    engine.triggerTapFeedback(zone, x, y, reaction.particle);
-    engine.triggerMood(reaction.mood, 3.2);
-    window.AvatarSound.play(reaction.sound || 'happy');
-    const line = pickRandom(reaction.lines);
-    showBubble(line);
-    addAffinity(reaction.affinityDelta);
-  }
-
-  function bindUiControls() {
-    // 切换右侧面板 Tab（聊天 / 换装）
-    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.className = 'move-chip';
+      btn.dataset.id = m.id;
+      btn.innerHTML = `<span class="move-idx">${idx + 1}</span><span class="move-name">${m.name}</span><span class="move-zone">${m.zoneLabel}</span>`;
       btn.addEventListener('click', () => {
-        const tab = btn.dataset.tab;
-        state.activeTab = tab;
-        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
-        $('panelChat').classList.toggle('hidden', tab !== 'chat');
-        $('panelWardrobe').classList.toggle('hidden', tab !== 'wardrobe');
+        if (engine) engine.playMove(m.id);
       });
-    });
-
-    // 发送聊天
-    $('btnSend').addEventListener('click', () => handleSend());
-    $('chatInput').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') handleSend();
-    });
-
-    // 修改昵称（使用自定义弹窗，兼容微信内置浏览器和所有手机端）
-    const openRename = () => {
-      $('renameInput').value = state.avatarName;
-      $('renameModal').classList.remove('hidden');
-      setTimeout(() => $('renameInput').focus(), 40);
-    };
-    const closeRename = () => $('renameModal').classList.add('hidden');
-    const confirmRename = () => {
-      const nextName = $('renameInput').value.trim().slice(0, 10);
-      if (nextName) {
-        state.avatarName = nextName;
-        renderHud();
-        saveState();
-        const line = `好耶，以后我就叫「${state.avatarName}」啦！`;
-        showBubble(line);
-        appendMessage('bot', line);
-      }
-      closeRename();
-    };
-    $('profileCard').addEventListener('click', openRename);
-    $('btnRenameCancel').addEventListener('click', closeRename);
-    $('btnRenameOk').addEventListener('click', confirmRename);
-    $('renameInput').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') confirmRename();
-      if (e.key === 'Escape') closeRename();
-    });
-    $('renameModal').addEventListener('click', (e) => {
-      if (e.target === $('renameModal')) closeRename();
-    });
-
-    // 音效开关
-    $('btnSound').addEventListener('click', () => {
-      state.soundOn = !state.soundOn;
-      renderHud();
-      saveState();
-      if (state.soundOn) window.AvatarSound.play('happy');
-    });
-
-    // 保存高清截图
-    $('btnSnap').addEventListener('click', () => {
-      try {
-        const url = $('avatarCanvas').toDataURL('image/png');
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${state.avatarName}_互动合照.png`;
-        a.click();
-        showToast('📸 已保存当前造型截图');
-        window.AvatarSound.play('happy');
-      } catch (e) {
-        showToast('保存截图失败');
-      }
-    });
-
-    // 重置默认造型
-    $('btnResetStyle').addEventListener('click', () => {
-      state.appearance = { hairId: 'navy', outfitId: 'academy', accessoryId: 'catEars', sceneId: 'night' };
-      engine.setAppearance(state.appearance);
-      engine.triggerMood('wave', 2.4, 'star');
-      updateTheme();
-      renderWardrobe();
-      saveState();
-      showToast('已恢复默认造型');
-    });
-
-    // 清空聊天记录
-    $('btnClearChat').addEventListener('click', () => {
-      state.messages = [{ role: 'bot', text: `哈喽呀！我是${state.avatarName}，摸摸我的头或者跟我聊两句吧～`, time: formatTime() }];
-      renderChatLog();
-      saveState();
+      list.appendChild(btn);
     });
   }
 
-  function init() {
-    loadState();
-    if (!state.messages.length) {
-      state.messages.push({
-        role: 'bot',
-        text: `哈喽呀！我是${state.avatarName}，试试用鼠标移过来看我眼神跟随，也可以摸摸头、戳戳脸，或者在右边跟我聊天换装哦～`,
-        time: formatTime()
-      });
+  function highlightMove(moveId) {
+    document.querySelectorAll('.move-chip').forEach((el) => {
+      el.classList.toggle('playing', el.dataset.id === moveId);
+    });
+  }
+
+  function showActionBanner(player, move) {
+    const el = $('actionBanner');
+    $('bannerPlayer').textContent = `#${player.number} ${player.shortName}`;
+    $('bannerMove').textContent = move.name;
+    $('bannerZone').textContent = `触发部位：${move.zoneLabel}`;
+    el.classList.add('show');
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => el.classList.remove('show'), Math.max(2000, move.duration * 1000));
+  }
+
+  function selectPlayer(id) {
+    if (!window.NBA_PLAYERS[id]) return;
+    currentId = id;
+    renderPlayerTabs();
+    renderMoves();
+    highlightMove('');
+    $('actionBanner').classList.remove('show');
+    if (engine) {
+      engine.loadPlayer(id);
+      // 切换球星后自动做一个开场招牌动作
+      const introMap = {
+        curry: 'curry_mouthguard',
+        durant: 'kd_ft_shimmy',
+        lebron: 'lbj_chalk'
+      };
+      engine.playMove(introMap[id]);
     }
-
-    const canvas = $('avatarCanvas');
-    engine = new window.AvatarEngine(canvas, state.appearance);
-    engine.resize();
-    engine.start();
-    engine.triggerMood('wave', 2.6, 'star');
-
-    window.addEventListener('resize', () => engine.resize());
-
-    updateTheme();
-    renderHud();
-    renderQuickActions();
-    renderQuickChats();
-    renderWardrobe();
-    renderChatLog();
-    bindCanvasEvents(canvas);
-    bindUiControls();
-
-    showBubble(`哈喽！我是${state.avatarName}，试试摸摸我的头或拖动画面吧～`);
   }
 
-  window.addEventListener('DOMContentLoaded', init);
+  function boot() {
+    $('loadingMask').classList.add('hidden');
+    engine = new window.NBA3DEngine($('viewport3d'), {
+      onMoveStart(player, move) {
+        highlightMove(move.id);
+        showActionBanner(player, move);
+      },
+      onMoveEnd() {
+        highlightMove('');
+      }
+    });
+
+    renderPlayerTabs();
+    renderMoves();
+
+    $('btnSound').addEventListener('click', () => {
+      const next = !window.CourtSound.isEnabled();
+      window.CourtSound.setEnabled(next);
+      $('btnSound').textContent = next ? '🔊 音效' : '🔇 静音';
+    });
+
+    $('btnResetCam').addEventListener('click', () => {
+      if (engine) engine.resetCamera();
+    });
+
+    // 开场默认展示库里嚼牙套
+    setTimeout(() => engine.playMove('curry_mouthguard'), 450);
+  }
+
+  window.startNBA3DApp = boot;
 })();
 
 </script>
+
+  <!-- 多节点 Three.js 加载器（优先国内极速 CDN，确保微信/手机端秒开） -->
+  <script>
+    (function loadThreeWithFallback() {
+      const cdns = [
+        'https://cdn.staticfile.net/three.js/r128/three.min.js',
+        'https://lf6-cdn-tos.bytecdntp.com/cdn/expire-1-M/three.js/r128/three.min.js',
+        'https://fastly.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
+        'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
+        'https://unpkg.com/three@0.128.0/build/three.min.js'
+      ];
+      let idx = 0;
+      function tryNext() {
+        if (window.THREE) {
+          window.startNBA3DApp();
+          return;
+        }
+        if (idx >= cdns.length) {
+          document.getElementById('loadingText').textContent = '3D 引擎加载失败，请检查网络连接后刷新重试';
+          return;
+        }
+        const s = document.createElement('script');
+        s.src = cdns[idx++];
+        s.async = false;
+        s.onload = () => {
+          if (window.THREE) window.startNBA3DApp();
+          else tryNext();
+        };
+        s.onerror = tryNext;
+        document.head.appendChild(s);
+      }
+      tryNext();
+    })();
+  </script>
 </body>
 </html>
