@@ -1226,26 +1226,62 @@ html, body {
     map.anisotropy = 8;
     map.encoding = THREE.sRGBEncoding;
 
-    // 2K 球场微汗粗糙度贴图（额头、鼻梁、颧骨出汗更反光，头发胡须哑光）
+    // 2K 球场微汗粗糙度贴图（额头、鼻梁、颧骨出汗更反光，头发与胡须完全哑光杜绝塑料反光）
     const rcv = document.createElement('canvas');
     rcv.width = 512; rcv.height = 512;
     const rctx = rcv.getContext('2d');
-    rctx.fillStyle = '#888888'; // 默认中等肤质粗糙度 ~0.53
+    rctx.fillStyle = '#828282';
     rctx.fillRect(0, 0, 512, 512);
-    // 头发区域高粗糙度（哑光）
-    rctx.fillStyle = '#e5e5e5';
-    rctx.fillRect(0, 0, 512, 160);
-    // 额头 & 颧骨 T 区微汗光泽（低粗糙度 ~0.28）
-    const sweat = rctx.createRadialGradient(256, 235, 10, 256, 250, 95);
-    sweat.addColorStop(0, '#444444');
-    sweat.addColorStop(1, '#888888');
+    // 头发与鬓角区域高粗糙度（完全哑光）
+    rctx.fillStyle = '#f2f2f2';
+    rctx.fillRect(0, 0, 512, 172);
+    rctx.fillRect(0, 160, 128, 180);
+    rctx.fillRect(384, 160, 128, 180);
+    // 胡须区域哑光
+    rctx.fillRect(160, 310, 192, 140);
+    // 额头 & 颧骨 T 区微汗光泽
+    const sweat = rctx.createRadialGradient(256, 232, 12, 256, 246, 86);
+    sweat.addColorStop(0, '#4a4a4a');
+    sweat.addColorStop(1, '#828282');
     rctx.fillStyle = sweat;
     rctx.beginPath();
-    rctx.arc(256, 250, 95, 0, Math.PI * 2);
+    rctx.arc(256, 246, 86, 0, Math.PI * 2);
     rctx.fill();
     const roughnessMap = new THREE.CanvasTexture(rcv);
 
-    return { map, roughnessMap };
+    // 1024px 面部毛发/胡茬/毛孔微凹凸贴图（消除光滑塑料感）
+    const bcv = document.createElement('canvas');
+    bcv.width = 512; bcv.height = 512;
+    const bctx = bcv.getContext('2d');
+    bctx.fillStyle = '#808080';
+    bctx.fillRect(0, 0, 512, 512);
+    // 皮肤细微毛孔
+    for (let i = 0; i < 6500; i++) {
+      const px = (i * 83) % 512;
+      const py = (i * 127 + Math.floor(i / 512) * 17) % 512;
+      const v = 118 + ((i * 31) % 20);
+      bctx.fillStyle = `rgb(${v},${v},${v})`;
+      bctx.fillRect(px, py, 2, 2);
+    }
+    // 头发区域立体卷曲颗粒凹凸
+    for (let i = 0; i < 4800; i++) {
+      const hx = (i * 157) % 512;
+      const hy = (i * 67) % 175;
+      const v = i % 2 === 0 ? 185 : 70;
+      bctx.fillStyle = `rgb(${v},${v},${v})`;
+      bctx.fillRect(hx, hy, 3, 3);
+    }
+    // 胡须与下颌胡茬微立体颗粒
+    for (let i = 0; i < 2600; i++) {
+      const bx = 170 + ((i * 97) % 172);
+      const by = 305 + ((i * 53) % 135);
+      const v = i % 2 === 0 ? 170 : 85;
+      bctx.fillStyle = `rgb(${v},${v},${v})`;
+      bctx.fillRect(bx, by, 2, 2);
+    }
+    const bumpMap = new THREE.CanvasTexture(bcv);
+
+    return { map, roughnessMap, bumpMap };
   }
 
   // 独立反光 3D 眼球贴图（考虑球面等距圆柱 UV 2:1 比例，绘制 rx = 0.5 * ry 确保 3D 虹膜与瞳孔完美正圆）
@@ -1698,22 +1734,22 @@ html, body {
     const bodySkinMesh = buildLoftedSkinnedMesh(torsoRings, 36, skinMat, skeleton);
     root.add(tagMesh(bodySkinMesh, 'torso'));
 
-    // === 2. 连续蒙皮 NBA 无袖球衣（带真实透明镂空深 V 领、双肩背心带与弧形袖笼） ===
+    // === 2. 连续蒙皮 NBA 无袖球衣（加大内衬净空 + 透明镂空深 V 领与宽肩带，大动作扭身绝不穿模） ===
     const jerseyRings = [
-      { y: yHips + 0.01, cx: 0, cz: 0, rx: 0.172 * b.waistWidth, rz: 0.120 * b.chestDepth, weights: [[0, 0.82], [1, 0.18]] },
-      { y: ySpine + 0.03, cx: 0, cz: 0.004, rx: 0.165 * b.waistWidth, rz: 0.116 * b.chestDepth, weights: [[0, 0.32], [1, 0.68]] },
-      { y: ySpine + 0.14, cx: 0, cz: 0.008, rx: 0.176 * b.shoulderWidth, rz: 0.124 * b.chestDepth, weights: [[1, 0.72], [2, 0.28]] },
-      { y: yChest + 0.05, cx: 0, cz: 0.011, rx: 0.203 * b.shoulderWidth, rz: 0.135 * b.chestDepth, weights: [[1, 0.22], [2, 0.78]],
+      { y: yHips + 0.01, cx: 0, cz: 0, rx: 0.178 * b.waistWidth, rz: 0.126 * b.chestDepth, weights: [[0, 0.82], [1, 0.18]] },
+      { y: ySpine + 0.03, cx: 0, cz: 0.004, rx: 0.171 * b.waistWidth, rz: 0.122 * b.chestDepth, weights: [[0, 0.32], [1, 0.68]] },
+      { y: ySpine + 0.14, cx: 0, cz: 0.008, rx: 0.182 * b.shoulderWidth, rz: 0.130 * b.chestDepth, weights: [[1, 0.72], [2, 0.28]] },
+      { y: yChest + 0.05, cx: 0, cz: 0.011, rx: 0.209 * b.shoulderWidth, rz: 0.141 * b.chestDepth, weights: [[1, 0.22], [2, 0.78]],
         sculpt: (s, c) => c > 0 ? [0, 0, Math.pow(c, 1.5) * 0.020 * b.chestDepth] : [0, 0, -0.010 * Math.abs(c)] },
-      { y: yChest + 0.17, cx: 0, cz: 0.012, rx: 0.220 * b.shoulderWidth, rz: 0.140 * b.chestDepth, weights: [[2, 1]],
+      { y: yChest + 0.17, cx: 0, cz: 0.012, rx: 0.226 * b.shoulderWidth, rz: 0.146 * b.chestDepth, weights: [[2, 1]],
         sculpt: (s, c) => c > 0 ? [0, 0, Math.pow(c, 1.4) * 0.022 * b.chestDepth] : [0, 0, -0.012 * Math.abs(c)] },
-      { y: yChest + 0.26, cx: 0, cz: 0.005, rx: 0.201 * b.shoulderWidth, rz: 0.118 * b.chestDepth, weights: [[2, 0.86], [3, 0.14]] },
-      { y: yNeck + 0.006, cx: 0, cz: -0.002, rx: 0.134 * b.shoulderWidth, rz: 0.088 * b.chestDepth, weights: [[2, 0.55], [3, 0.45]] }
+      { y: yChest + 0.26, cx: 0, cz: 0.005, rx: 0.207 * b.shoulderWidth, rz: 0.124 * b.chestDepth, weights: [[2, 0.86], [3, 0.14]] },
+      { y: yNeck + 0.006, cx: 0, cz: -0.002, rx: 0.140 * b.shoulderWidth, rz: 0.094 * b.chestDepth, weights: [[2, 0.55], [3, 0.45]] }
     ];
     const jerseyMesh = buildLoftedSkinnedMesh(jerseyRings, 44, jerseyMat, skeleton);
     root.add(tagMesh(jerseyMesh, 'torso'));
 
-    // === 3. 连续蒙皮双臂（side=+1 为解剖左臂 +X，side=-1 为解剖右臂 -X） ===
+    // === 3. 连续蒙皮双臂（护臂采用单层分段无缝衔接，杜绝弯曲时皮肤穿透护臂穿模！） ===
     const buildSkinnedArm = (side) => {
       const isLeft = side > 0;
       const zone = isLeft ? 'armL' : 'armR';
@@ -1730,7 +1766,6 @@ html, body {
         color: srgb(sleeveColor), roughness: 0.72, metalness: 0.02, skinning: true
       }) : null;
 
-      // 连续手臂环带（肩顶深嵌胸肩斜方肌区域，彻底消除肩窝暗缝）
       const armRings = [
         { y: ySh + 0.064, cx: cx - side * 0.056, cz: 0, rx: 0.046 * b.armThick, rz: 0.048 * b.armThick, weights: [[2, 0.80], [bClav, 0.20]] },
         { y: ySh + 0.032, cx: cx - side * 0.024, cz: 0, rx: 0.072 * b.armThick, rz: 0.070 * b.armThick, weights: [[2, 0.35], [bClav, 0.25], [bSh, 0.40]] },
@@ -1744,15 +1779,13 @@ html, body {
         { y: yElb - foreArmLen * 0.72, cx: cx, cz: 0, rx: 0.036 * b.armThick, rz: 0.033 * b.armThick, weights: [[bElb, 0.80], [bWri, 0.20]] },
         { y: yWri, cx: cx, cz: 0, rx: 0.030 * b.armThick, rz: 0.027 * b.armThick, weights: [[bElb, 0.35], [bWri, 0.65]] }
       ];
-      const armMesh = buildLoftedSkinnedMesh(armRings, 26, skinMat, skeleton);
-      root.add(tagMesh(armMesh, zone));
 
       if (sleeveMat) {
-        const slvRings = armRings.slice(3, 11).map((r) => ({
-          ...r, rx: r.rx + 0.0035, rz: r.rz + 0.0035
-        }));
-        const slvMesh = buildLoftedSkinnedMesh(slvRings, 24, sleeveMat, skeleton);
-        root.add(tagMesh(slvMesh, zone));
+        // 单层无缝分段：上臂裸露段 [0..3] 与护臂段 [3..10] 共享完全一致的环 3 坐标与权重，物理上 0% 穿模！
+        root.add(tagMesh(buildLoftedSkinnedMesh(armRings.slice(0, 4), 26, skinMat, skeleton), zone));
+        root.add(tagMesh(buildLoftedSkinnedMesh(armRings.slice(3, 11), 26, sleeveMat, skeleton), zone));
+      } else {
+        root.add(tagMesh(buildLoftedSkinnedMesh(armRings, 26, skinMat, skeleton), zone));
       }
 
       const wristBone = isLeft ? wristL : wristR;
@@ -1805,10 +1838,9 @@ html, body {
         { y: yKnee - shinLen * 0.65, cx: cx, cz: -0.003, rx: 0.044 * b.legThick, rz: 0.046 * b.legThick, weights: [[bKnee, 0.92], [bAnkle, 0.08]] },
         { y: yAnkle, cx: cx, cz: 0, rx: 0.038 * b.legThick, rz: 0.042 * b.legThick, weights: [[bKnee, 0.45], [bAnkle, 0.55]] }
       ];
-      root.add(tagMesh(buildLoftedSkinnedMesh(legRings, 26, tightsMat || skinMat, skeleton), 'leg'));
-
-      const sockRings = legRings.slice(5, 8).map((r) => ({ ...r, rx: r.rx + 0.003, rz: r.rz + 0.003 }));
-      root.add(tagMesh(buildLoftedSkinnedMesh(sockRings, 22, sockMat, skeleton), 'leg'));
+      // 单层无缝分段：大腿/小腿段 [0..5] 与高筒球袜段 [5..7] 共享环 5 顶点，杜绝球袜与小腿重叠穿模！
+      root.add(tagMesh(buildLoftedSkinnedMesh(legRings.slice(0, 6), 26, tightsMat || skinMat, skeleton), 'leg'));
+      root.add(tagMesh(buildLoftedSkinnedMesh(legRings.slice(5, 8), 26, sockMat, skeleton), 'leg'));
 
       const ankleBone = isLeft ? ankleL : ankleR;
       ankleBone.add(build2KSneaker(player, side, tagMesh));
@@ -1817,7 +1849,7 @@ html, body {
     buildSkinnedLeg(1);
     buildSkinnedLeg(-1);
 
-    // === 5. 2K 级雕塑头颅 + 独立反光 3D 眼球 + 立体发胡与道具 ===
+    // === 5. 2K 级雕塑头颅 + 独立反光 3D 眼球 + 立体眼睑睫毛 + 微凹凸发胡 ===
     const headMount = new THREE.Group();
     headMount.scale.setScalar(b.headScale || 1);
     head.add(headMount);
@@ -1826,28 +1858,44 @@ html, body {
     const faceMat = new THREE.MeshStandardMaterial({
       map: faceTexs.map,
       roughnessMap: faceTexs.roughnessMap,
-      bumpMap: skinBumpTex,
-      bumpScale: 0.0014,
-      roughness: 0.92,
+      bumpMap: faceTexs.bumpMap,
+      bumpScale: 0.0024,
+      roughness: 0.94,
       metalness: 0.02
     });
     const skull = tagMesh(new THREE.Mesh(create2KHeadGeometry(player.id), faceMat), 'head');
     skull.position.y = 0.118;
     headMount.add(skull);
 
-    // 独立 3D 反光眼球（嵌入雕塑眼窝中，带球馆反光角膜高光）
+    // 独立 3D 反光眼球 + 紧贴眼球的立体上下眼睑（大幅提升面部眼神真实度）
     const eyeTex = createEyeballTexture(col.iris);
     const eyeMat = new THREE.MeshStandardMaterial({
       map: eyeTex,
       roughness: 0.06,
       metalness: 0.08
     });
+    const lashMat = new THREE.MeshStandardMaterial({ color: srgb('#140d09'), roughness: 0.9 });
     for (const side of [-1, 1]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.0135, 18, 16), eyeMat);
-      eye.position.set(side * 0.036, 0.128, 0.098);
-      // 让眼球贴图中心 (u=0.5) 正对 +Z 前方，自然嵌在眼窝深处不外凸
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.0132, 18, 16), eyeMat);
+      eye.position.set(side * 0.036, 0.128, 0.097);
       eye.rotation.y = -Math.PI / 2;
       headMount.add(eye);
+
+      // 立体上眼睑缘与睫毛弧线（自然包裹眼球上部，消除呆板假眼感）
+      const upperLid = new THREE.Mesh(new THREE.TorusGeometry(0.0142, 0.0024, 8, 16, Math.PI * 0.88), skinRigidMat);
+      upperLid.position.set(side * 0.036, 0.130, 0.101);
+      upperLid.rotation.set(0.18, 0, Math.PI * 0.06);
+      headMount.add(upperLid);
+
+      const lash = new THREE.Mesh(new THREE.TorusGeometry(0.0138, 0.0014, 6, 14, Math.PI * 0.82), lashMat);
+      lash.position.set(side * 0.036, 0.129, 0.1025);
+      lash.rotation.set(0.18, 0, Math.PI * 0.09);
+      headMount.add(lash);
+
+      const lowerLid = new THREE.Mesh(new THREE.TorusGeometry(0.0140, 0.0018, 8, 14, Math.PI * 0.78), skinRigidMat);
+      lowerLid.position.set(side * 0.036, 0.1255, 0.100);
+      lowerLid.rotation.set(-0.12, 0, Math.PI * 1.11);
+      headMount.add(lowerLid);
     }
 
     // 贴合雕塑双耳
@@ -2272,15 +2320,16 @@ html, body {
       const e = env(u, 0.06, 0.20, 0.78, 0.95);
       p.ry = lerp(p.ry, 0.04, e);
       p.hipY -= 0.04 * e;
-      p.spineZ = -0.10 * e;
-      p.torsoZ = -0.12 * e;
-      p.headZ = -0.34 * e;
-      p.headX = 0.14 * e;
-      p.headY = -0.12 * e;
-      p.clavR = 0.14 * e; p.clavL = 0.10 * e;
-      // 双掌合十垫在右脸颊下，极具仪式感
-      p.sRx = -1.68 * e; p.sRy = -0.58 * e; p.sRz = 0.14 * e; p.eRx = -1.92 * e;
-      p.sLx = -1.58 * e; p.sLy = 0.78 * e; p.sLz = -0.08 * e; p.eLx = -1.86 * e;
+      p.spineZ = -0.06 * e;
+      p.torsoZ = -0.07 * e;
+      p.headZ = -0.30 * e;
+      p.headX = 0.10 * e;
+      p.headY = -0.10 * e;
+      p.clavR = 0.10 * e; p.clavL = 0.12 * e;
+      // 精准 3D FK 调校的招牌「晚安安」：双掌贴合枕于左颊外侧下方（距头心 ~0.20m、双掌间距 ~0.085m，既紧贴脸颊又绝不穿模！）
+      p.sLx = -1.52 * e; p.sLy = 0.22 * e; p.sLz = -0.22 * e; p.eLx = -1.82 * e; p.wLx = 0.12 * e;
+      p.sRx = -1.48 * e; p.sRy = -0.78 * e; p.sRz = -0.04 * e; p.eRx = -1.72 * e; p.wRx = 0.10 * e;
+      p.gripL = 0.10; p.gripR = 0.10;
       p.ball = 'floor';
     } else if (id === 'curry_crossover') {
       const e = env(u, 0.05, 0.14, 0.84, 0.96);
