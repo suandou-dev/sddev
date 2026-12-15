@@ -73,6 +73,26 @@ html, body {
   transform-style: preserve-3d;
   will-change: transform;
   box-shadow: 0 0 80px rgba(0, 0, 0, 0.78);
+  transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stage-card.anim-wide {
+  width: min(100vw, calc(100dvh * 1.15));
+}
+
+.anim-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.20s ease;
+}
+
+.anim-canvas.active {
+  opacity: 1;
 }
 
 @media (max-aspect-ratio: 4/5) {
@@ -430,6 +450,16 @@ html, body {
   font-size: 11px;
 }
 
+.anim-badge {
+  font-size: 9px;
+  color: #fbbf24;
+  margin-right: -2px;
+}
+
+.move-chip.playing .anim-badge {
+  color: #ffffff;
+}
+
 .move-zone {
   font-size: 10.5px;
   color: #94a3b8;
@@ -533,9 +563,9 @@ html, body {
         { zone: 'leg', label: '腿部', x: 49, y: 74, rx: 18, ry: 18 }
       ],
       moves: [
-        { id: 'curry_logo3', name: '超远三分', en: 'DEEP LOGO 3', zone: 'armR', zoneLabel: '右手/篮球', duration: 2.8, sfx: 'swish', vfx: 'swish', img: '2k_curry_logo3.jpg', kb: [1.02, 1.11, 0, 2, -2, -3] },
+        { id: 'curry_logo3', name: '超远三分', en: 'DEEP LOGO 3 · ANIM', zone: 'armR', zoneLabel: '右手/篮球', duration: 2.9, sfx: 'swish', vfx: 'swish', img: '2k_curry_logo3.jpg', kb: [1.02, 1.11, 0, 2, -2, -3], anim: { src: '2k_anim_curry_logo3.jpg', cols: 3, rows: 2, frames: 6, panStart: 0.24, panEnd: 0.80, climaxAt: 0.78 } },
         { id: 'curry_mouthguard', name: '嚼牙套', en: 'MOUTHGUARD SWAG', zone: 'head', zoneLabel: '头部', duration: 2.6, sfx: 'click', vfx: 'click', img: '2k_curry_mouthguard.jpg', kb: [1.02, 1.10, 0, 0, 0, -2] },
-        { id: 'curry_nightnight', name: '晚安安', en: 'NIGHT NIGHT', zone: 'head', zoneLabel: '头部', duration: 3.0, sfx: 'cheer', vfx: 'cheer', img: '2k_curry_nightnight.jpg', kb: [1.01, 1.11, 0, 1, 0, -2] },
+        { id: 'curry_nightnight', name: '晚安安', en: 'NIGHT NIGHT · ANIM', zone: 'head', zoneLabel: '头部', duration: 3.1, sfx: 'cheer', vfx: 'cheer', img: '2k_curry_nightnight.jpg', kb: [1.01, 1.11, 0, 1, 0, -2], anim: { src: '2k_anim_curry_nightnight.jpg', cols: 3, rows: 2, frames: 6, panStart: 0.50, panEnd: 0.50, climaxAt: 0.55 } },
         { id: 'curry_crossover', name: '变向运球', en: 'ANKLE BREAKER', zone: 'armL', zoneLabel: '左手/篮球', duration: 2.5, sfx: 'dribble', vfx: 'dribble', img: '2k_curry_crossover.jpg', kb: [1.04, 1.12, -2, 0, 2, 0] },
         { id: 'curry_stepback', name: '撤步三分', en: 'STEPBACK THREE', zone: 'leg', zoneLabel: '腿部', duration: 2.7, sfx: 'swish', vfx: 'swish', img: '2k_curry_stepback.jpg', kb: [1.03, 1.11, 1, 1, -2, -2] },
         { id: 'curry_lookaway', name: '回头不看球', en: 'NO-LOOK THREE', zone: 'armR', zoneLabel: '右手', duration: 3.0, sfx: 'swish', vfx: 'swish', img: '2k_curry_lookaway.jpg', kb: [1.02, 1.11, -1, 0, 1, -2] },
@@ -568,10 +598,10 @@ html, body {
       moves: [
         { id: 'kd_pullup', name: '死神干拔', en: 'REAPER PULL-UP', zone: 'armR', zoneLabel: '右手/篮球', duration: 2.8, sfx: 'swish', vfx: 'swish', img: '2k_kd_pullup.jpg', kb: [1.02, 1.11, 0, 2, -1, -3] },
         { id: 'kd_crossover', name: '大幅体前变向', en: 'HESI CROSSOVER', zone: 'armL', zoneLabel: '左手/篮球', duration: 2.5, sfx: 'dribble', vfx: 'dribble', img: '2k_kd_crossover.jpg', kb: [1.04, 1.12, -2, 0, 2, 0] },
-        { id: 'kd_fadeaway', name: '金鸡独立后仰', en: 'ONE-LEG FADEAWAY', zone: 'leg', zoneLabel: '腿部', duration: 2.8, sfx: 'swish', vfx: 'swish', img: '2k_kd_fadeaway.jpg', kb: [1.02, 1.11, 1, 1, -2, -2] },
+        { id: 'kd_fadeaway', name: '金鸡独立后仰', en: 'ONE-LEG FADEAWAY · ANIM', zone: 'leg', zoneLabel: '腿部', duration: 3.0, sfx: 'swish', vfx: 'swish', img: '2k_kd_fadeaway.jpg', kb: [1.02, 1.11, 1, 1, -2, -2], anim: { src: '2k_anim_kd_fadeaway.jpg', cols: 3, rows: 2, frames: 6, panStart: 0.28, panEnd: 0.80, climaxAt: 0.78 } },
         { id: 'kd_ft_shimmy', name: '罚球前抖肩', en: 'FT SHIMMY', zone: 'torso', zoneLabel: '躯干', duration: 2.6, sfx: 'dribble', vfx: 'click', img: '2k_kd_ft_shimmy.jpg', kb: [1.02, 1.09, 0, 0, 0, -2] },
         { id: 'kd_midrange', name: '无解急停中投', en: 'LETHAL MIDRANGE', zone: 'ball', zoneLabel: '篮球', duration: 2.7, sfx: 'swish', vfx: 'swish', img: '2k_kd_midrange.jpg', kb: [1.02, 1.11, 0, 2, 1, -3] },
-        { id: 'kd_dunk', name: '长臂死亡隔扣', en: 'POSTER SLAM', zone: 'torso', zoneLabel: '躯干', duration: 2.8, sfx: 'dunk', vfx: 'dunk', img: '2k_kd_dunk.jpg', kb: [1.04, 1.14, 0, 2, 0, -2] },
+        { id: 'kd_dunk', name: '长臂死亡隔扣', en: 'POSTER SLAM · ANIM', zone: 'torso', zoneLabel: '躯干', duration: 2.9, sfx: 'dunk', vfx: 'dunk', img: '2k_kd_dunk.jpg', kb: [1.04, 1.14, 0, 2, 0, -2], anim: { src: '2k_anim_kd_dunk.jpg', cols: 3, rows: 2, frames: 6, panStart: 0.20, panEnd: 0.84, climaxAt: 0.62 } },
         { id: 'kd_scratch', name: '标志性挠头', en: 'HEAD SCRATCH', zone: 'head', zoneLabel: '头部', duration: 2.5, sfx: 'click', vfx: 'click', img: '2k_kd_scratch.jpg', kb: [1.02, 1.10, 0, 0, 0, -2] },
         { id: 'kd_reaper', name: '死神收割庆祝', en: 'SLIM REAPER', zone: 'head', zoneLabel: '头部', duration: 2.8, sfx: 'cheer', vfx: 'cheer', img: '2k_kd_reaper.jpg', kb: [1.02, 1.12, 0, 1, 0, -2] },
         { id: 'kd_flop', name: '夸张假摔倒地', en: 'DRAMATIC FLOP', zone: 'leg', zoneLabel: '腿部', duration: 2.7, sfx: 'whistle', vfx: 'whistle', img: '2k_kd_flop.jpg', kb: [1.05, 1.12, -2, -1, 2, 2] },
@@ -599,8 +629,8 @@ html, body {
         { zone: 'leg', label: '腿部', x: 50, y: 74, rx: 19, ry: 18 }
       ],
       moves: [
-        { id: 'lbj_silencer', name: '招牌霸王步', en: 'THE SILENCER', zone: 'leg', zoneLabel: '腿部', duration: 3.0, sfx: 'cheer', vfx: 'dunk', img: '2k_lbj_silencer.jpg', kb: [1.03, 1.13, 0, 1, 0, -2] },
-        { id: 'lbj_tomahawk', name: '战斧劈扣', en: 'TOMAHAWK SLAM', zone: 'armR', zoneLabel: '右手/篮球', duration: 2.9, sfx: 'dunk', vfx: 'dunk', img: '2k_lbj_tomahawk.jpg', kb: [1.04, 1.15, 1, 2, -1, -2] },
+        { id: 'lbj_silencer', name: '招牌霸王步', en: 'THE SILENCER · ANIM', zone: 'leg', zoneLabel: '腿部', duration: 3.2, sfx: 'cheer', vfx: 'dunk', img: '2k_lbj_silencer.jpg', kb: [1.03, 1.13, 0, 1, 0, -2], anim: { src: '2k_anim_lbj_silencer.jpg', cols: 3, rows: 2, frames: 6, panStart: 0.50, panEnd: 0.50, climaxAt: 0.68 } },
+        { id: 'lbj_tomahawk', name: '战斧劈扣', en: 'TOMAHAWK SLAM · ANIM', zone: 'armR', zoneLabel: '右手/篮球', duration: 2.9, sfx: 'dunk', vfx: 'dunk', img: '2k_lbj_tomahawk.jpg', kb: [1.04, 1.15, 1, 2, -1, -2], anim: { src: '2k_anim_lbj_tomahawk.jpg', cols: 3, rows: 2, frames: 6, panStart: 0.22, panEnd: 0.84, climaxAt: 0.66 } },
         { id: 'lbj_chalk', name: '经典抛镁粉', en: 'CHALK TOSS', zone: 'head', zoneLabel: '头部', duration: 3.2, sfx: 'chalk', vfx: 'chalk', img: '2k_lbj_chalk.jpg', kb: [1.02, 1.12, 0, 2, 0, -3] },
         { id: 'lbj_crown', name: '戴皇冠庆祝', en: 'CROWN THE KING', zone: 'head', zoneLabel: '头部', duration: 2.8, sfx: 'cheer', vfx: 'cheer', img: '2k_lbj_crown.jpg', kb: [1.02, 1.11, 0, 1, 0, -2] },
         { id: 'lbj_bully', name: '坦克运球突破', en: 'BULLY DRIVE', zone: 'armL', zoneLabel: '左手/篮球', duration: 2.6, sfx: 'dribble', vfx: 'dribble', img: '2k_lbj_bully.jpg', kb: [1.04, 1.13, -2, 0, 2, 0] },
@@ -741,14 +771,18 @@ html, body {
 
 </script>
 <script>
-// NBA 2K27 照片级实景互动舞台引擎（3 位球星待机图内联 0ms 秒开 + 多节点 CDN 并发竞速 + CacheStorage 持久缓存 + 纯净无热区显示 + 3D 景深视差）
+// NBA 2K27 照片级实景 + 60fps 序列帧真动画舞台引擎（0ms 内联待机 + 多节点 CDN 并发竞速 + CacheStorage 持久缓存 + 6 帧无缝插值动画播放器 + 智能跟拍运镜 + 3D 景深视差）
 (function (global) {
   function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
   function lerp(a, b, t) { return a + (b - a) * t; }
+  function smoothstep(e0, e1, x) {
+    const t = clamp((x - e0) / (e1 - e0), 0, 1);
+    return t * t * (3 - 2 * t);
+  }
 
   const IS_GH_PAGES = typeof location !== 'undefined' && /github\.io$/i.test(location.hostname);
-  const CDN_VER = 'v2k6';
-  const CACHE_NAME = 'nba2k27-assets-v6';
+  const CDN_VER = 'v2k7anim';
+  const CACHE_NAME = 'nba2k27-assets-v7';
 
   function getCandidateUrls(relPath) {
     if (!IS_GH_PAGES) return [relPath];
@@ -759,7 +793,6 @@ html, body {
     ];
   }
 
-  // 兼容所有浏览器（含旧版微信 WebView）的竞速 Promise：谁先成功就立刻返回谁
   function raceSuccess(promises) {
     return new Promise((resolve, reject) => {
       let pending = promises.length;
@@ -767,15 +800,8 @@ html, body {
       let settled = false;
       promises.forEach((p) => {
         Promise.resolve(p).then(
-          (val) => {
-            if (!settled) {
-              settled = true;
-              resolve(val);
-            }
-          },
-          () => {
-            if (--pending === 0 && !settled) reject(new Error('all failed'));
-          }
+          (val) => { if (!settled) { settled = true; resolve(val); } },
+          () => { if (--pending === 0 && !settled) reject(new Error('all failed')); }
         );
       });
     });
@@ -789,17 +815,18 @@ html, body {
       this.currentId = 'curry';
       this.zoneCycleMap = {};
 
-      // 图像解码缓存 & 并发预加载队列
+      // 图像与动画图集缓存
       this.resolvedUrlMap = new Map();
+      this.decodedImgMap = new Map(); // relPath -> HTMLImageElement（供 60fps 动画画布直接绘制）
       this.inflightMap = new Map();
       this.preloadQueue = [];
       this.activePreloads = 0;
 
-      // 严格递增请求令牌（彻底杜绝串图）
+      // 严格递增请求令牌（零串图）
       this.playerReqId = 0;
       this.actionReqId = 0;
 
-      // 3D 视差镜头状态
+      // 3D 视差镜头与特效状态
       this.tiltX = 0;
       this.tiltY = 0;
       this.targetTiltX = 0;
@@ -809,12 +836,13 @@ html, body {
       this.flashColor = '255,255,255';
       this.elapsed = 0;
 
+      // 动作与 60fps 序列动画播放状态
       this.activeMove = null;
+      this.activeAnim = null; // { imgEl, cfg, move, player, startMs, durMs, climaxFired }
       this.moveTimer = null;
       this.particles = [];
       this.ripples = [];
 
-      // 预填内联的 3 位球星待机图（0ms 零网络延迟秒开！）
       if (global.NBA_INLINE_IDLES) {
         for (const [k, dataUri] of Object.entries(global.NBA_INLINE_IDLES)) {
           this.resolvedUrlMap.set(k, dataUri);
@@ -834,6 +862,7 @@ html, body {
           <div class="stage-card" id="stageCard">
             <img class="stage-img idle-layer" id="idleImg" alt="" draggable="false" />
             <img class="stage-img action-layer" id="actionImg" alt="" draggable="false" />
+            <canvas class="anim-canvas" id="animCanvas"></canvas>
             <div class="arena-vignette"></div>
             <div class="stage-loading-pill" id="stageLoadingPill">
               <span class="mini-spin"></span><span id="stageLoadingText">正在加载...</span>
@@ -846,6 +875,8 @@ html, body {
       this.cardEl = this.container.querySelector('#stageCard');
       this.idleImg = this.container.querySelector('#idleImg');
       this.actionImg = this.container.querySelector('#actionImg');
+      this.animCanvas = this.container.querySelector('#animCanvas');
+      this.animCtx = this.animCanvas.getContext('2d');
       this.loadingPill = this.container.querySelector('#stageLoadingPill');
       this.loadingText = this.container.querySelector('#stageLoadingText');
       this.canvas = this.container.querySelector('#vfxCanvas');
@@ -862,6 +893,21 @@ html, body {
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       this.w = w;
       this.h = h;
+      this.resizeAnimCanvas();
+    }
+
+    resizeAnimCanvas() {
+      if (!this.animCanvas || !this.cardEl) return;
+      const rect = this.cardEl.getBoundingClientRect();
+      const cw = Math.max(300, Math.round(rect.width));
+      const ch = Math.max(400, Math.round(rect.height));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (this.animW === cw && this.animH === ch) return;
+      this.animCanvas.width = Math.round(cw * dpr);
+      this.animCanvas.height = Math.round(ch * dpr);
+      this.animCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      this.animW = cw;
+      this.animH = ch;
     }
 
     showLoadingPill(text) {
@@ -874,37 +920,34 @@ html, body {
       if (this.loadingPill) this.loadingPill.classList.remove('show');
     }
 
-    decodeUrl(url, highPriority) {
+    decodeImage(relPath, url, highPriority) {
       return new Promise((resolve, reject) => {
         const im = new Image();
         im.decoding = 'async';
         if (highPriority && 'fetchPriority' in im) im.fetchPriority = 'high';
         im.onload = () => {
-          if (typeof im.decode === 'function') {
-            im.decode().then(() => resolve(url)).catch(() => resolve(url));
-          } else {
+          const done = () => {
+            this.decodedImgMap.set(relPath, im);
             resolve(url);
-          }
+          };
+          if (typeof im.decode === 'function') im.decode().then(done).catch(done);
+          else done();
         };
         im.onerror = () => reject(new Error('img error'));
         im.src = url;
       });
     }
 
-    // 多节点并发竞速 + 浏览器 CacheStorage 本地持久化缓存（二次打开 0ms 秒出）
     loadAndDecode(relPath, highPriority) {
-      if (this.resolvedUrlMap.has(relPath)) {
+      if (this.resolvedUrlMap.has(relPath) && (!relPath.includes('anim_') || this.decodedImgMap.has(relPath))) {
         return Promise.resolve(this.resolvedUrlMap.get(relPath));
       }
-      if (this.inflightMap.has(relPath)) {
-        return this.inflightMap.get(relPath);
-      }
+      if (this.inflightMap.has(relPath)) return this.inflightMap.get(relPath);
 
       const candidates = getCandidateUrls(relPath);
       const cacheKey = `https://nba2k27.local/${CDN_VER}/${relPath}`;
 
       const promise = (async () => {
-        // 1. 优先命中本地持久化 CacheStorage（二次访问 0ms！）
         if (typeof caches !== 'undefined' && typeof URL !== 'undefined' && URL.createObjectURL) {
           try {
             const cache = await caches.open(CACHE_NAME);
@@ -912,23 +955,19 @@ html, body {
             if (hit) {
               const blob = await hit.blob();
               const objUrl = URL.createObjectURL(blob);
-              await this.decodeUrl(objUrl, highPriority);
+              await this.decodeImage(relPath, objUrl, highPriority);
               this.resolvedUrlMap.set(relPath, objUrl);
               this.inflightMap.delete(relPath);
               return objUrl;
             }
 
-            // 2. 多节点 CDN 并发竞速 fetch：谁最快返回 200 就立刻用谁并写入持久化缓存
             const controllers = [];
             const blob = await raceSuccess(
               candidates.map((url) => {
                 const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
                 if (ctrl) controllers.push(ctrl);
                 return fetch(url, { mode: 'cors', signal: ctrl ? ctrl.signal : undefined })
-                  .then((res) => {
-                    if (!res.ok) throw new Error('bad status');
-                    return res.blob();
-                  })
+                  .then((res) => { if (!res.ok) throw new Error('bad status'); return res.blob(); })
                   .then((b) => {
                     controllers.forEach((c) => { if (c !== ctrl) try { c.abort(); } catch (_) {} });
                     return b;
@@ -941,17 +980,15 @@ html, body {
             } catch (_) {}
 
             const objUrl = URL.createObjectURL(blob);
-            await this.decodeUrl(objUrl, highPriority);
+            await this.decodeImage(relPath, objUrl, highPriority);
             this.resolvedUrlMap.set(relPath, objUrl);
             this.inflightMap.delete(relPath);
             return objUrl;
-          } catch (_) {
-            // 若某些老旧 WebView 禁用 Cache/CORS，自动回退直接 <img> 并发竞速
-          }
+          } catch (_) {}
         }
 
         try {
-          const winner = await raceSuccess(candidates.map((u) => this.decodeUrl(u, highPriority)));
+          const winner = await raceSuccess(candidates.map((u) => this.decodeImage(relPath, u, highPriority)));
           this.resolvedUrlMap.set(relPath, winner);
           this.inflightMap.delete(relPath);
           return winner;
@@ -1008,14 +1045,18 @@ html, body {
         this.idleImg.classList.remove('switching');
         this.backdropEl.style.backgroundImage = `url('${url}')`;
 
-        // 当前球星的 10 个动作最优先预热，其次预热另两位球星动作
-        const curMoves = p.moves.map((m) => m.img);
-        const otherMoves = Object.values(this.players)
+        // 最优先预热当前球星的 6 帧真动画图集，其次当前球星其余动作，再预热其他球星
+        const curAnims = p.moves.filter((m) => m.anim).map((m) => m.anim.src);
+        const curImgs = p.moves.map((m) => m.img);
+        const otherAnims = Object.values(this.players)
+          .filter((x) => x.id !== p.id)
+          .flatMap((x) => x.moves.filter((m) => m.anim).map((m) => m.anim.src));
+        const otherImgs = Object.values(this.players)
           .filter((x) => x.id !== p.id)
           .flatMap((x) => x.moves.map((m) => m.img));
 
         this.preloadQueue = [];
-        this.schedulePreload([...curMoves, ...otherMoves]);
+        this.schedulePreload([...curAnims, ...curImgs, ...otherAnims, ...otherImgs]);
       });
     }
 
@@ -1028,6 +1069,9 @@ html, body {
     stopAction(immediate) {
       clearTimeout(this.moveTimer);
       this.activeMove = null;
+      this.activeAnim = null;
+      this.animCanvas.classList.remove('active');
+      this.cardEl.classList.remove('anim-wide');
       if (immediate) {
         this.actionImg.style.transition = 'none';
         this.actionImg.classList.remove('active');
@@ -1052,8 +1096,11 @@ html, body {
 
       if (this.callbacks.onMoveLoading) this.callbacks.onMoveLoading(player, move);
 
+      // 优先播放 6 帧 60fps 真动画（含高潮帧震屏/刷网同步与跟拍横移运镜）
+      const targetSrc = move.anim ? move.anim.src : move.img;
+
       let pillTimer = null;
-      if (!this.resolvedUrlMap.has(move.img)) {
+      if (!this.resolvedUrlMap.has(targetSrc)) {
         pillTimer = setTimeout(() => {
           if (reqId === this.actionReqId && pReqId === this.playerReqId) {
             this.showLoadingPill(`加载 ${player.shortName} · ${move.name}...`);
@@ -1061,36 +1108,62 @@ html, body {
         }, 120);
       }
 
-      this.loadAndDecode(move.img, true).then((url) => {
+      this.loadAndDecode(targetSrc, true).then((url) => {
         clearTimeout(pillTimer);
         if (reqId !== this.actionReqId || pReqId !== this.playerReqId) return;
 
         this.hideLoadingPill();
         this.activeMove = move;
 
-        this.actionImg.src = url;
-        this.backdropEl.style.backgroundImage = `url('${url}')`;
+        if (move.anim && this.decodedImgMap.has(move.anim.src)) {
+          // 启动 60fps 序列帧真动画模式
+          this.actionImg.classList.remove('active');
+          this.activeAnim = {
+            imgEl: this.decodedImgMap.get(move.anim.src),
+            cfg: move.anim,
+            move,
+            player,
+            startMs: performance.now(),
+            durMs: move.duration * 1000,
+            climaxFired: false
+          };
+          this.cardEl.classList.add('anim-wide');
+          this.animCanvas.classList.add('active');
+          this.backdropEl.style.backgroundImage = `url('${url}')`;
+          this.resizeAnimCanvas();
+          if (this.callbacks.onMoveStart) this.callbacks.onMoveStart(player, move);
+        } else {
+          // 高清 2K27 电影运镜模式
+          this.activeAnim = null;
+          this.animCanvas.classList.remove('active');
+          this.cardEl.classList.remove('anim-wide');
+          this.actionImg.src = url;
+          this.backdropEl.style.backgroundImage = `url('${url}')`;
 
-        const kb = move.kb || [1.02, 1.11, 0, 0, 0, -2];
-        this.actionImg.style.setProperty('--s0', kb[0]);
-        this.actionImg.style.setProperty('--s1', kb[1]);
-        this.actionImg.style.setProperty('--x0', `${kb[2]}%`);
-        this.actionImg.style.setProperty('--y0', `${kb[3]}%`);
-        this.actionImg.style.setProperty('--x1', `${kb[4]}%`);
-        this.actionImg.style.setProperty('--y1', `${kb[5]}%`);
-        this.actionImg.style.setProperty('--dur', `${move.duration}s`);
+          const kb = move.kb || [1.02, 1.11, 0, 0, 0, -2];
+          this.actionImg.style.setProperty('--s0', kb[0]);
+          this.actionImg.style.setProperty('--s1', kb[1]);
+          this.actionImg.style.setProperty('--x0', `${kb[2]}%`);
+          this.actionImg.style.setProperty('--y0', `${kb[3]}%`);
+          this.actionImg.style.setProperty('--x1', `${kb[4]}%`);
+          this.actionImg.style.setProperty('--y1', `${kb[5]}%`);
+          this.actionImg.style.setProperty('--dur', `${move.duration}s`);
 
-        this.actionImg.style.opacity = '';
-        this.actionImg.classList.remove('active');
-        void this.actionImg.offsetWidth;
-        this.actionImg.classList.add('active');
+          this.actionImg.style.opacity = '';
+          this.actionImg.classList.remove('active');
+          void this.actionImg.offsetWidth;
+          this.actionImg.classList.add('active');
 
-        this.triggerVFX(move.vfx, player.accent);
-        if (global.CourtSound && move.sfx) global.CourtSound.play(move.sfx);
-        if (this.callbacks.onMoveStart) this.callbacks.onMoveStart(player, move);
+          this.triggerVFX(move.vfx, player.accent);
+          if (global.CourtSound && move.sfx) global.CourtSound.play(move.sfx);
+          if (this.callbacks.onMoveStart) this.callbacks.onMoveStart(player, move);
+        }
 
         this.moveTimer = setTimeout(() => {
           if (reqId !== this.actionReqId || pReqId !== this.playerReqId) return;
+          this.activeAnim = null;
+          this.animCanvas.classList.remove('active');
+          this.cardEl.classList.remove('anim-wide');
           this.actionImg.classList.remove('active');
           const idleUrl = this.resolvedUrlMap.get(player.idleImg) || player.idleImg;
           this.backdropEl.style.backgroundImage = `url('${idleUrl}')`;
@@ -1098,6 +1171,71 @@ html, body {
           if (this.callbacks.onMoveEnd) this.callbacks.onMoveEnd();
         }, move.duration * 1000);
       });
+    }
+
+    // 60fps 序列帧无缝插值 + 虚拟运镜跟拍渲染器（消除画格跳变，手机竖屏自动横移跟拍从起跳到入网！）
+    renderSpriteAnimation(now) {
+      const a = this.activeAnim;
+      if (!a || !a.imgEl) return;
+
+      this.resizeAnimCanvas();
+      const ctx = this.animCtx;
+      const cw = this.animW;
+      const ch = this.animH;
+      const u = clamp((now - a.startMs) / a.durMs, 0, 1);
+
+      // 精准在高潮帧（如砸筐瞬间 / 球穿网瞬间 / 闭眼安睡定格）触发音效与震屏/火花特效！
+      const climax = a.cfg.climaxAt || 0.60;
+      if (!a.climaxFired && u >= climax) {
+        a.climaxFired = true;
+        this.triggerVFX(a.move.vfx, a.player.accent);
+        if (global.CourtSound && a.move.sfx) global.CourtSound.play(a.move.sfx);
+      }
+
+      const cols = a.cfg.cols || 3;
+      const rows = a.cfg.rows || 2;
+      const totalFrames = a.cfg.frames || (cols * rows);
+      const cellW = a.imgEl.naturalWidth / cols;
+      const cellH = a.imgEl.naturalHeight / rows;
+      // 微量 3px 内缩裁边，彻底杜绝相邻宫格边缘渗色
+      const padX = Math.max(2, cellW * 0.008);
+      const padY = Math.max(2, cellH * 0.008);
+      const srcW = cellW - padX * 2;
+      const srcH = cellH - padY * 2;
+
+      // 运动学时间曲线：前 88% 顺滑演绎 6 帧，最后 12% 优雅定格收尾
+      const animT = clamp(u / 0.88, 0, 1);
+      const fPos = animT * (totalFrames - 1);
+      const i0 = Math.floor(fPos);
+      const i1 = Math.min(totalFrames - 1, i0 + 1);
+      const blend = smoothstep(0.18, 0.92, fPos - i0);
+
+      // 计算 cover 缩放与动态水平跟拍（竖屏从起跳跟到篮筐，横屏完整呈现！）
+      const zoom = 1.0 + smoothstep(0, 1, u) * 0.06;
+      const scale = Math.max(cw / srcW, ch / srcH) * zoom;
+      const drawW = srcW * scale;
+      const drawH = srcH * scale;
+      const overflowX = Math.max(0, drawW - cw);
+      const overflowY = Math.max(0, drawH - ch);
+      const panRatio = lerp(a.cfg.panStart != null ? a.cfg.panStart : 0.5, a.cfg.panEnd != null ? a.cfg.panEnd : 0.5, smoothstep(0.08, 0.85, u));
+      const dx = -overflowX * panRatio;
+      const dy = -overflowY * 0.35;
+
+      const drawCell = (idx, alpha) => {
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        const sx = col * cellW + padX;
+        const sy = row * cellH + padY;
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(a.imgEl, sx, sy, srcW, srcH, dx, dy, drawW, drawH);
+      };
+
+      ctx.clearRect(0, 0, cw, ch);
+      drawCell(i0, 1);
+      if (i1 !== i0 && blend > 0.01) {
+        drawCell(i1, blend);
+      }
+      ctx.globalAlpha = 1;
     }
 
     triggerZone(zone) {
@@ -1111,7 +1249,6 @@ html, body {
       this.playMove(move.id);
     }
 
-    // 隐形身体部位点击识别（画面完全干净，不渲染任何部位标签或圆点）
     handleTapOnStage(clientX, clientY) {
       const rect = this.cardEl.getBoundingClientRect();
       const nx = ((clientX - rect.left) / rect.width) * 100;
@@ -1258,12 +1395,16 @@ html, body {
         last = now;
         this.elapsed += dt;
 
+        if (this.activeAnim) {
+          this.renderSpriteAnimation(now);
+        }
+
         this.tiltX = lerp(this.tiltX, this.targetTiltX, 0.08);
         this.tiltY = lerp(this.tiltY, this.targetTiltY, 0.08);
         this.shakeEnergy = Math.max(0, this.shakeEnergy - dt * 2.4);
 
-        const breathY = Math.sin(this.elapsed * 1.4) * 2.5;
-        const breathS = 1.03 + Math.sin(this.elapsed * 1.1) * 0.008;
+        const breathY = Math.sin(this.elapsed * 1.4) * 2.2;
+        const breathS = 1.03 + Math.sin(this.elapsed * 1.1) * 0.007;
         const sx = (Math.random() - 0.5) * 18 * this.shakeEnergy;
         const sy = (Math.random() - 0.5) * 18 * this.shakeEnergy;
 
@@ -1383,8 +1524,9 @@ html, body {
       btn.type = 'button';
       btn.className = 'move-chip';
       btn.dataset.id = m.id;
-      // 纯净动作按钮：仅展示序号与动作名，不出现任何“头部/躯干/腿部”标签
-      btn.innerHTML = `<span class="move-idx">${idx + 1}</span><span class="move-name">${m.name}</span>`;
+      // 纯净动作按钮：带真动画的动作标注亮橙 ▶ 动效标，绝不出现“头部/躯干/腿部”标签
+      const animTag = m.anim ? '<span class="anim-badge">▶</span>' : '';
+      btn.innerHTML = `<span class="move-idx">${idx + 1}</span>${animTag}<span class="move-name">${m.name}</span>`;
       btn.addEventListener('click', (e) => {
         if (suppressChipClick) {
           e.preventDefault();
