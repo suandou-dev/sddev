@@ -387,10 +387,6 @@ html, body {
   cursor: grabbing;
 }
 
-.move-list.dragging .move-chip {
-  pointer-events: none;
-}
-
 .move-list::-webkit-scrollbar {
   display: none;
 }
@@ -1462,14 +1458,16 @@ html, body {
       dragDist = 0;
       velocity = 0;
       suppressChipClick = false;
-      list.classList.add('dragging');
     });
 
     window.addEventListener('mousemove', (e) => {
       if (!isDown) return;
       const dx = e.clientX - startX;
       dragDist = Math.max(dragDist, Math.abs(dx));
-      if (dragDist > 5) suppressChipClick = true;
+      if (dragDist > 5) {
+        suppressChipClick = true;
+        list.classList.add('dragging');
+      }
       velocity = e.clientX - lastX;
       lastX = e.clientX;
       list.scrollLeft = startScroll - dx;
