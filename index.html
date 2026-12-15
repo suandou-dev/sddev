@@ -810,11 +810,12 @@ html, body {
   global.CourtSound = CourtSound;
 })(window);
 
-// NBA 2K27 3D 真骨骼 60fps 篮球动作库（3 位球星 × 10 套动作 = 30 套四元数平滑骨骼关键帧 + 实体篮球抛物线轨迹）
-// 坐标系约定（角色朝向 +Z 篮筐方向，+Y 向上，+X 为角色左手方向）：
-// - X 轴正旋转：前屈/下压；X 轴负旋转：抬起/后仰（手臂自然下垂时 X=-1.5 为前平举，X=-2.9 为高举过头）
-// - Y 轴旋转：左右扭转（+Y 向左转，-Y 向右转）
-// - Z 轴旋转：侧展/外摆（左臂 +Z 外展抬起，右臂 -Z 外展抬起）
+// NBA 2K27 3D 真骨骼 60fps 实战篮球动作库（v2 精细解剖学重制版）
+// 坐标系约定（A-pose 初始双臂向外张开 ~40°，角色正面朝向 +Z 篮筐，+Y 向上，+X 为角色左手侧，-X 为角色右手侧）：
+// - 左臂内收靠近身体：Z 负向（-0.55 ~ -0.75）；左臂向胸前/右侧内收：Y 负向 + Z 负向
+// - 右臂内收靠近身体：Z 正向（+0.55 ~ +0.75）；右臂向胸前/左侧内收：Y 正向 + Z 正向
+// - 手臂前抬/高举过头：X 负向（-1.5 为前平举，-2.55 为高举投篮）；小臂屈肘：X 负向（-1.45 为 90° 瞄篮）
+// - 压腕鹅颈（Follow-through）：rHand X 正向（+0.95）；大腿前抬：UpLeg X 负向；屈膝：Leg X 正向
 (function (global) {
   function kf(t, opts = {}) {
     return {
@@ -826,369 +827,429 @@ html, body {
     };
   }
 
-  // 默认自然篮球站姿偏移（从标准 A-pose 微调为松弛自然站姿）
+  // 自然三威胁运球待机站姿（重心微沉、双臂自然收拢于身侧、微屈膝）
   const BASE_IDLE = {
-    spine: [0.06, 0, 0],
-    spine2: [0.04, 0, 0],
-    head: [-0.04, 0, 0],
-    lArm: [0.12, 0.1, -0.48],
-    lForeArm: [-0.35, 0, 0.08],
-    rArm: [0.12, -0.1, 0.48],
-    rForeArm: [-0.35, 0, -0.08],
-    lUpLeg: [-0.08, 0, -0.04],
-    lLeg: [0.16, 0, 0],
-    rUpLeg: [-0.08, 0, 0.04],
-    rLeg: [0.16, 0, 0]
+    spine: [0.09, 0, 0],
+    spine2: [0.05, 0, 0],
+    head: [-0.06, 0, 0],
+    lArm: [-0.18, -0.12, -0.62],
+    lForeArm: [-0.52, 0, 0],
+    lHand: [0, 0, 0],
+    rArm: [-0.36, 0.08, 0.62],
+    rForeArm: [-0.82, 0, 0],
+    rHand: [0.22, 0, 0],
+    lUpLeg: [-0.16, 0, -0.05],
+    lLeg: [0.30, 0, 0],
+    lFoot: [-0.12, 0, 0],
+    rUpLeg: [-0.18, 0, 0.05],
+    rLeg: [0.34, 0, 0],
+    rFoot: [-0.14, 0, 0]
   };
 
-  // 通用高质量投篮动作生成器（支持干拔、后仰、撤步、回头不看球、超远三分、抛投）
+  // ===== 1. 专业非对称投篮动作生成器（右手高举鹅颈压腕投篮手 vs 左手低位侧扶辅助手，一眼分清！） =====
   function makeJumpShot(opts = {}) {
-    const jumpH = opts.jumpH || 0.52;
+    const jumpH = opts.jumpH || 0.56;
     const stepBackZ = opts.stepBackZ || 0;
     const fadeTilt = opts.fadeTilt || 0;
     const oneLeg = !!opts.oneLeg;
     const lookAway = !!opts.lookAway;
     const lookBall = !!opts.lookBall;
     const floater = !!opts.floater;
+    const isStepback = stepBackZ < -0.4;
 
     return [
+      // 0.00：收球/前探步蓄力
       kf(0.0, {
-        pos: [0, 0, 0],
+        pos: [0, 0, isStepback ? 0.32 : 0],
+        rot: [0, -0.14, 0],
         j: {
-          spine: [lookBall ? 0.24 : 0.16, 0, 0],
-          head: [lookBall ? 0.42 : -0.05, 0, 0],
-          rArm: [-0.55, 0.1, 0.35],
-          rForeArm: [-0.85, 0, 0],
-          lArm: [-0.55, -0.1, -0.35],
-          lForeArm: [-0.85, 0, 0],
-          lUpLeg: [-0.28, 0, -0.05],
-          lLeg: [0.56, 0, 0],
-          rUpLeg: [-0.28, 0, 0.05],
-          rLeg: [0.56, 0, 0]
+          spine: [lookBall ? 0.28 : 0.18, -0.14, 0],
+          head: [lookBall ? 0.48 : -0.06, 0.12, 0],
+          // 右手托球在右侧腰际，左手扶球侧面
+          rArm: [-0.62, 0.22, 0.64],
+          rForeArm: [-1.18, 0, 0],
+          rHand: [-0.32, 0, 0],
+          lArm: [-0.72, -0.52, -0.58],
+          lForeArm: [-1.15, 0, 0],
+          lUpLeg: isStepback ? [0.26, 0, -0.08] : [-0.28, 0, -0.06],
+          lLeg: isStepback ? [0.32, 0, 0] : [0.54, 0, 0],
+          rUpLeg: isStepback ? [-0.82, 0, 0.08] : [-0.34, 0, 0.06],
+          rLeg: isStepback ? [0.98, 0, 0] : [0.64, 0, 0]
         },
         ball: { mode: 'twoHands' }
       }),
-      kf(0.24, {
-        pos: [0, -0.14, stepBackZ],
-        rot: [0, opts.spinY || 0, 0],
+      // 0.22：深蹲/撤步收球进入投篮口袋（右肩微前领，右肘内收 90°）
+      kf(0.22, {
+        pos: [0, -0.10, stepBackZ],
+        rot: [0, (opts.spinY || 0) - 0.22, 0],
         j: {
-          spine: [0.32, 0, 0],
-          spine2: [0.14, 0, 0],
-          head: [-0.24, 0, 0],
-          rArm: [-0.95, 0.15, 0.28],
-          rForeArm: [-1.15, 0, 0],
-          lArm: [-0.92, -0.18, -0.28],
-          lForeArm: [-1.1, 0, 0],
-          lUpLeg: [-0.62, 0, -0.06],
-          lLeg: [1.12, 0, 0],
-          rUpLeg: [-0.62, 0, 0.06],
-          rLeg: [1.12, 0, 0]
+          spine: [0.30, -0.18, 0],
+          spine2: [0.12, -0.12, 0],
+          head: [-0.26, 0.22, 0],
+          // 投篮右手：肘部紧贴躯干前上方，手腕后翻托球
+          rArm: [-1.25, 0.30, 0.68],
+          rForeArm: [-1.42, 0, 0],
+          rHand: [-0.55, 0, 0],
+          // 辅助左手：跨胸扶在球左侧，明显低于/侧于右手
+          lArm: [-1.12, -0.68, -0.60],
+          lForeArm: [-1.38, 0, 0],
+          lUpLeg: [-0.64, 0, -0.06],
+          lLeg: [1.14, 0, 0],
+          rUpLeg: [-0.68, 0, 0.06],
+          rLeg: [1.18, 0, 0]
         },
         ball: { mode: 'twoHands' }
       }),
-      kf(0.48, {
-        pos: [0, jumpH, stepBackZ - (fadeTilt ? 0.22 : 0) + (floater ? 0.65 : 0)],
-        rot: [-fadeTilt, 0, 0],
+      // 0.44：拔起至最高点举球瞄篮（标准「L 型」右手投篮架势 + 左手轻扶球侧）
+      kf(0.44, {
+        pos: [0, jumpH, stepBackZ - (fadeTilt ? 0.20 : 0) + (floater ? 0.72 : 0)],
+        rot: [-fadeTilt, -0.22, 0],
         j: {
-          spine: [-0.1 - fadeTilt * 0.6, 0, 0],
-          head: [-0.26, 0, 0],
-          rArm: [floater ? -2.35 : -2.55, 0.1, 0.16],
-          rForeArm: [floater ? -0.35 : -0.65, 0, 0],
-          lArm: [-2.15, -0.22, -0.2],
-          lForeArm: [-0.75, 0, 0],
-          lUpLeg: [oneLeg ? -0.85 : 0.12, 0, -0.04],
-          lLeg: [oneLeg ? 1.15 : 0.18, 0, 0],
-          rUpLeg: [0.14, 0, 0.04],
-          rLeg: [0.22, 0, 0]
+          spine: [-0.10 - fadeTilt * 0.55, -0.16, 0],
+          spine2: [-0.08, -0.12, 0],
+          head: [-0.28, 0.22, 0],
+          // 投篮右手：大臂举至斜上、小臂 90° 竖直、手腕后仰托球于右额上方
+          rArm: [floater ? -2.05 : -2.18, 0.28, 0.66],
+          rForeArm: [floater ? -0.58 : -1.28, 0, 0],
+          rHand: [-0.62, 0, 0],
+          // 辅助左手：屈肘侧护球侧，位置明显更低、斜向内扶
+          lArm: [-1.52, -0.72, -0.56],
+          lForeArm: [-1.42, 0, 0],
+          lUpLeg: [oneLeg ? -0.96 : 0.14, 0, -0.05],
+          lLeg: [oneLeg ? 1.24 : 0.22, 0, 0],
+          rUpLeg: [0.10, 0, 0.05],
+          rLeg: [0.26, 0, 0]
         },
         ball: { mode: 'rHand' }
       }),
+      // 0.56：出手瞬间！右手完全伸直高举 + 清晰鹅颈压腕；左手彻底松开悬于胸侧下方！
       kf(0.56, {
-        pos: [0, jumpH * 0.96, stepBackZ - (fadeTilt ? 0.34 : 0) + (floater ? 0.8 : 0)],
-        rot: [-fadeTilt * 1.1, 0, 0],
+        pos: [0, jumpH * 0.94, stepBackZ - (fadeTilt ? 0.34 : 0) + (floater ? 0.88 : 0)],
+        rot: [-fadeTilt * 1.15, -0.18, 0],
         j: {
-          spine: [-0.08 - fadeTilt * 0.5, 0, 0],
-          head: [-0.22, 0, 0],
-          rArm: [-2.68, 0.06, 0.14],
-          rForeArm: [-0.14, 0, 0],
-          rHand: [0.65, 0, 0],
-          lArm: [-1.85, -0.15, -0.25],
-          lForeArm: [-0.45, 0, 0],
-          lUpLeg: [oneLeg ? -0.9 : 0.18, 0, -0.04],
-          lLeg: [oneLeg ? 1.0 : 0.2, 0, 0],
-          rUpLeg: [0.16, 0, 0.04],
-          rLeg: [0.22, 0, 0]
+          spine: [-0.08 - fadeTilt * 0.45, -0.12, 0],
+          head: [-0.24, 0.16, 0],
+          // 投篮右手：完全伸展直指篮筐 + 极致压腕（鹅颈手势）
+          rArm: [-2.62, 0.24, 0.64],
+          rForeArm: [-0.08, 0, 0],
+          rHand: [0.95, 0, 0],
+          // 辅助左手：自然松开停留在肩下侧方，与高举右手形成鲜明主辅对比！
+          lArm: [-1.05, -0.32, -0.52],
+          lForeArm: [-0.88, 0, 0],
+          lHand: [0, 0, 0],
+          lUpLeg: [oneLeg ? -1.02 : 0.18, 0, -0.05],
+          lLeg: [oneLeg ? 1.05 : 0.24, 0, 0],
+          rUpLeg: [0.16, 0, 0.05],
+          rLeg: [0.24, 0, 0]
         },
-        ball: { mode: 'arcToRim', arcStart: 0.54, arcEnd: 0.84, arcHeight: floater ? 2.1 : 1.7 }
+        ball: { mode: 'arcToRim', arcStart: 0.54, arcEnd: 0.84, arcHeight: floater ? 2.15 : 1.75 }
       }),
-      kf(0.76, {
-        pos: [0, 0.02, stepBackZ - (fadeTilt ? 0.42 : 0) + (floater ? 0.9 : 0)],
-        rot: [0, lookAway ? 2.75 : 0, 0],
+      // 0.78：落地缓冲保持右手压腕定格（回头不看球则帅气转身）
+      kf(0.78, {
+        pos: [0, 0.0, stepBackZ - (fadeTilt ? 0.42 : 0) + (floater ? 0.92 : 0)],
+        rot: [0, lookAway ? 2.65 : -0.12, 0],
         j: {
-          spine: [0.1, 0, 0],
-          head: [lookAway ? 0.04 : -0.22, lookAway ? 0.25 : 0, 0],
-          rArm: [lookAway ? 0.15 : -2.35, 0, lookAway ? 0.45 : 0.16],
-          rForeArm: [lookAway ? -0.35 : -0.18, 0, 0],
-          rHand: [lookAway ? 0 : 0.55, 0, 0],
-          lArm: [0.15, 0, -0.45],
-          lForeArm: [-0.35, 0, 0],
-          lUpLeg: [-0.22, 0, -0.05],
-          lLeg: [0.44, 0, 0],
-          rUpLeg: [-0.22, 0, 0.05],
-          rLeg: [0.44, 0, 0]
+          spine: [0.14, 0, 0],
+          head: [lookAway ? 0.04 : -0.22, lookAway ? 0.22 : 0.12, 0],
+          rArm: [lookAway ? -0.15 : -2.42, lookAway ? 0 : 0.24, 0.62],
+          rForeArm: [lookAway ? -0.45 : -0.12, 0, 0],
+          rHand: [lookAway ? 0 : 0.90, 0, 0],
+          lArm: [-0.18, -0.15, -0.60],
+          lForeArm: [-0.52, 0, 0],
+          lUpLeg: [-0.34, 0, -0.06],
+          lLeg: [0.64, 0, 0],
+          rUpLeg: [-0.34, 0, 0.06],
+          rLeg: [0.64, 0, 0]
         },
-        ball: { mode: 'arcToRim', arcStart: 0.54, arcEnd: 0.84, arcHeight: floater ? 2.1 : 1.7 }
+        ball: { mode: 'arcToRim', arcStart: 0.54, arcEnd: 0.84, arcHeight: floater ? 2.15 : 1.75 }
       }),
       kf(1.0, {
-        pos: [0, 0, stepBackZ * 0.3],
-        rot: [0, lookAway ? 2.85 : 0, 0],
-        j: {
-          ...BASE_IDLE,
-          head: [0, lookAway ? 0.15 : 0, 0]
-        },
+        pos: [0, 0, stepBackZ * 0.2],
+        rot: [0, lookAway ? 2.75 : 0, 0],
+        j: { ...BASE_IDLE },
         ball: { mode: 'swishDrop', dropStart: 0.84 }
       })
     ];
   }
 
-  // 通用高质量变向运球生成器
-  function makeCrossover(intensity = 1.0) {
+  // ===== 2. 真实脚步交替发力的变向突破（带前探步、大幅弓步交叉、蹬地爆发跨步 + 手球同步拍击！） =====
+  function makeCrossover(intensity = 1.0, bully = false) {
     return [
+      // 0.00：低重心三威胁准备，右脚微前
       kf(0.0, {
-        pos: [0, -0.12, 0],
+        pos: [0, -0.06, -0.25],
+        rot: [0, -0.16, 0],
         j: {
-          spine: [0.34, -0.15, 0],
-          head: [-0.2, 0.12, 0],
-          rArm: [-0.55, 0, 0.25],
-          rForeArm: [-0.75, 0, 0],
-          lArm: [-0.35, 0, -0.35],
-          lForeArm: [-0.65, 0, 0],
-          lUpLeg: [-0.55, 0, -0.12],
-          lLeg: [1.0, 0, 0],
-          rUpLeg: [-0.55, 0, 0.12],
-          rLeg: [1.0, 0, 0]
-        },
-        ball: { mode: 'dribbleR', phase: 0 }
-      }),
-      kf(0.22, {
-        pos: [-0.28 * intensity, -0.22, 0.18],
-        rot: [0, -0.22, 0.08],
-        j: {
-          spine: [0.46, -0.28, 0.12],
-          head: [-0.28, 0.24, 0],
-          rArm: [-0.85, 0.38, 0.15],
-          rForeArm: [-0.45, 0, 0],
-          lArm: [-0.55, -0.2, -0.35],
-          lForeArm: [-0.85, 0, 0],
-          lUpLeg: [-0.72, 0, -0.16],
-          lLeg: [1.28, 0, 0],
-          rUpLeg: [-0.48, 0, 0.18],
-          rLeg: [0.92, 0, 0]
-        },
-        ball: { mode: 'dribbleFloor' }
-      }),
-      kf(0.46, {
-        pos: [0.36 * intensity, -0.2, 0.36],
-        rot: [0, 0.28, -0.1],
-        j: {
-          spine: [0.44, 0.32, -0.14],
-          head: [-0.26, -0.26, 0],
-          lArm: [-0.82, -0.25, -0.25],
-          lForeArm: [-0.65, 0, 0],
-          rArm: [-0.3, 0, 0.45],
-          rForeArm: [-0.75, 0, 0],
-          lUpLeg: [-0.48, 0, -0.18],
-          lLeg: [0.92, 0, 0],
-          rUpLeg: [-0.76, 0, 0.16],
-          rLeg: [1.32, 0, 0]
-        },
-        ball: { mode: 'dribbleL', phase: 0.5 }
-      }),
-      kf(0.70, {
-        pos: [-0.26 * intensity, -0.18, 0.55],
-        rot: [0, -0.24, 0.08],
-        j: {
-          spine: [0.42, -0.25, 0.12],
-          head: [-0.22, 0.2, 0],
-          rArm: [-0.78, 0.2, 0.22],
-          rForeArm: [-0.62, 0, 0],
-          lArm: [-0.42, 0, -0.45],
+          spine: [0.34, -0.18, 0],
+          head: [-0.22, 0.18, 0],
+          rArm: [-0.55, 0.12, 0.62],
+          rForeArm: [-0.95, 0, 0],
+          rHand: [-0.25, 0, 0],
+          lArm: [-0.38, -0.18, -0.58],
           lForeArm: [-0.78, 0, 0],
-          lUpLeg: [-0.68, 0, -0.14],
-          lLeg: [1.22, 0, 0],
-          rUpLeg: [-0.52, 0, 0.14],
-          rLeg: [0.96, 0, 0]
+          rUpLeg: [-0.55, 0, 0.10],
+          rLeg: [0.95, 0, 0],
+          lUpLeg: [0.18, 0, -0.10],
+          lLeg: [0.35, 0, 0]
         },
-        ball: { mode: 'dribbleR', phase: 0.2 }
+        ball: { mode: 'dribbleR' }
+      }),
+      // 0.20：右脚强力前探步（Jab Step）+ 右手大力下拍变向！左腿后蹬伸展
+      kf(0.20, {
+        pos: [-0.34 * intensity, -0.12, 0.08],
+        rot: [0, -0.34, 0.10],
+        j: {
+          spine: [bully ? 0.52 : 0.44, -0.32, 0.14],
+          head: [-0.28, 0.30, 0],
+          rArm: [-0.88, 0.48, 0.52],
+          rForeArm: [-0.36, 0, 0],
+          rHand: [0.58, 0, 0],
+          lArm: [-0.62, -0.22, -0.54],
+          lForeArm: [-0.92, 0, 0],
+          // 右腿大幅前跨屈膝、左腿后蹬推地！
+          rUpLeg: [-0.96, 0, 0.18],
+          rLeg: [1.14, 0, 0],
+          rFoot: [-0.18, 0, 0],
+          lUpLeg: [0.38, 0, -0.16],
+          lLeg: [0.28, 0, 0],
+          lFoot: [0.35, 0, 0]
+        },
+        ball: { mode: 'dribbleCrossFloor' }
+      }),
+      // 0.44：左脚爆炸大跨步变向切左！右腿猛力蹬直推地，左手接球高抬护球
+      kf(0.44, {
+        pos: [0.42 * intensity, -0.14, 0.48],
+        rot: [0, 0.38, -0.12],
+        j: {
+          spine: [bully ? 0.54 : 0.44, 0.36, -0.16],
+          head: [-0.28, -0.32, 0],
+          lArm: [-0.78, -0.18, -0.54],
+          lForeArm: [-0.92, 0, 0],
+          lHand: [-0.25, 0, 0],
+          rArm: [-0.45, 0.22, 0.42],
+          rForeArm: [-0.96, 0, 0],
+          // 左腿大步前迈弓步、右腿大幅后蹬！
+          lUpLeg: [-1.05, 0, -0.20],
+          lLeg: [1.22, 0, 0],
+          lFoot: [-0.18, 0, 0],
+          rUpLeg: [0.48, 0, 0.18],
+          rLeg: [0.42, 0, 0],
+          rFoot: [0.38, 0, 0]
+        },
+        ball: { mode: 'dribbleL' }
+      }),
+      // 0.66：右手回拉变向加速切右！右膝高抬冲刺迈步，左脚蹬离地板，左手沉肩护球
+      kf(0.66, {
+        pos: [-0.22 * intensity, -0.10, 0.92],
+        rot: [0, -0.30, 0.10],
+        j: {
+          spine: [bully ? 0.56 : 0.46, -0.28, 0.12],
+          head: [-0.28, 0.26, 0],
+          rArm: [-0.82, 0.16, 0.54],
+          rForeArm: [-0.48, 0, 0],
+          rHand: [0.48, 0, 0],
+          lArm: [-0.72, -0.35, -0.38],
+          lForeArm: [-1.18, 0, 0],
+          // 冲刺步态：右腿大幅前迈，左腿后摆屈膝蹬地！
+          rUpLeg: [-1.08, 0, 0.12],
+          rLeg: [1.18, 0, 0],
+          lUpLeg: [0.54, 0, -0.10],
+          lLeg: [0.76, 0, 0]
+        },
+        ball: { mode: 'dribbleR' }
+      }),
+      // 0.84：强力急停双脚垫步收球！左脚迈前刹停
+      kf(0.84, {
+        pos: [0.05, -0.06, 1.18],
+        rot: [0, 0.12, 0],
+        j: {
+          spine: [0.28, 0.08, 0],
+          head: [-0.18, -0.08, 0],
+          rArm: [-0.88, 0.28, 0.62],
+          rForeArm: [-1.25, 0, 0],
+          lArm: [-0.88, -0.45, -0.58],
+          lForeArm: [-1.25, 0, 0],
+          lUpLeg: [-0.74, 0, -0.10],
+          lLeg: [1.12, 0, 0],
+          rUpLeg: [-0.24, 0, 0.10],
+          rLeg: [0.54, 0, 0]
+        },
+        ball: { mode: 'twoHands' }
       }),
       kf(1.0, {
         pos: [0, 0, 0],
         j: { ...BASE_IDLE },
-        ball: { mode: 'rHand' }
+        ball: { mode: 'dribbleR' }
       })
     ];
   }
 
-  // 通用高质量战斧/隔扣生成器
+  // ===== 3. 战斧劈扣 / 隔扣（真实两步助跑跨步 -> 单脚腾空拉开战斧 -> 暴力砸筐 -> 蹲地缓冲） =====
   function makeDunk(tomahawk = true) {
     return [
       kf(0.0, {
-        pos: [0, -0.12, -0.4],
+        pos: [0, -0.06, -0.55],
         j: {
-          spine: [0.35, 0, 0],
+          spine: [0.36, 0, 0],
           head: [-0.22, 0, 0],
-          rArm: [-0.65, 0, 0.3],
-          rForeArm: [-0.9, 0, 0],
-          lArm: [-0.45, 0, -0.35],
-          lForeArm: [-0.85, 0, 0],
-          lUpLeg: [-0.58, 0, -0.06],
-          lLeg: [1.05, 0, 0],
-          rUpLeg: [-0.45, 0, 0.06],
-          rLeg: [0.85, 0, 0]
+          rArm: [-0.65, 0.18, 0.62],
+          rForeArm: [-1.05, 0, 0],
+          lArm: [-0.55, -0.25, -0.58],
+          lForeArm: [-1.0, 0, 0],
+          // 助跑第一步：右腿迈前，左腿后蹬
+          rUpLeg: [-0.82, 0, 0.06],
+          rLeg: [0.96, 0, 0],
+          lUpLeg: [0.42, 0, -0.06],
+          lLeg: [0.58, 0, 0]
         },
         ball: { mode: 'twoHands' }
       }),
-      kf(0.26, {
-        pos: [0, 0.25, 0.85],
+      kf(0.24, {
+        pos: [0, 0.18, 0.62],
         j: {
-          spine: [0.22, -0.22, 0],
-          head: [-0.35, 0, 0],
-          rArm: [-1.45, 0, 0.2],
-          rForeArm: [-1.05, 0, 0],
-          lArm: [-0.95, 0, -0.35],
-          lForeArm: [-0.7, 0, 0],
-          lUpLeg: [-0.88, 0, -0.05],
-          lLeg: [1.15, 0, 0],
-          rUpLeg: [0.38, 0, 0.05],
-          rLeg: [0.35, 0, 0]
+          spine: [0.24, -0.24, 0],
+          head: [-0.34, 0.16, 0],
+          rArm: [-1.35, 0.18, 0.56],
+          rForeArm: [-1.15, 0, 0],
+          lArm: [-1.05, -0.20, -0.52],
+          lForeArm: [-0.88, 0, 0],
+          // 助跑第二步强力起跳：左脚蹬地、右膝高抬提膝！
+          rUpLeg: [-1.18, 0, 0.06],
+          rLeg: [1.38, 0, 0],
+          lUpLeg: [0.42, 0, -0.06],
+          lLeg: [0.26, 0, 0]
         },
         ball: { mode: 'rHand' }
       }),
       kf(0.48, {
-        // 空中滞空后拉蓄力（战斧拉开！）
-        pos: [0, 1.05, 1.95],
-        rot: [-0.14, -0.28, 0],
+        // 空中滞空战斧满弓后拉！
+        pos: [0, 1.02, 1.85],
+        rot: [-0.14, -0.32, 0],
         j: {
-          spine: [-0.28, -0.32, 0],
-          spine2: [-0.22, -0.25, 0],
-          head: [-0.28, 0.2, 0],
-          rArm: [tomahawk ? -3.28 : -2.85, -0.25, tomahawk ? -0.18 : 0.12],
-          rForeArm: [tomahawk ? -0.45 : -0.35, 0, 0],
-          lArm: [-0.65, 0.35, -0.68],
-          lForeArm: [-0.45, 0, 0],
-          lUpLeg: [0.32, 0, -0.08],
-          lLeg: [0.95, 0, 0],
-          rUpLeg: [0.42, 0, 0.08],
-          rLeg: [1.05, 0, 0]
+          spine: [-0.26, -0.32, 0],
+          spine2: [-0.22, -0.26, 0],
+          head: [-0.26, 0.24, 0],
+          rArm: [tomahawk ? -3.18 : -2.75, -0.12, tomahawk ? 0.35 : 0.54],
+          rForeArm: [tomahawk ? -0.48 : -0.32, 0, 0],
+          lArm: [-0.65, 0.25, -0.45],
+          lForeArm: [-0.65, 0, 0],
+          lUpLeg: [0.34, 0, -0.08],
+          lLeg: [1.05, 0, 0],
+          rUpLeg: [0.46, 0, 0.08],
+          rLeg: [1.18, 0, 0]
         },
         ball: { mode: 'rHand' }
       }),
       kf(0.64, {
         // 暴力砸筐瞬间！
-        pos: [0, 0.96, 2.52],
-        rot: [0.16, 0.12, 0],
+        pos: [0, 0.94, 2.48],
+        rot: [0.16, 0.14, 0],
         j: {
           spine: [0.28, 0.18, 0],
           head: [-0.18, 0, 0],
-          rArm: [-2.18, 0.18, 0.12],
-          rForeArm: [-0.12, 0, 0],
-          lArm: [0.25, 0, -0.62],
-          lForeArm: [-0.45, 0, 0],
-          lUpLeg: [-0.35, 0, -0.08],
-          lLeg: [0.75, 0, 0],
-          rUpLeg: [-0.25, 0, 0.08],
-          rLeg: [0.65, 0, 0]
+          rArm: [-2.18, 0.24, 0.62],
+          rForeArm: [-0.10, 0, 0],
+          rHand: [0.75, 0, 0],
+          lArm: [0.22, 0, -0.52],
+          lForeArm: [-0.55, 0, 0],
+          lUpLeg: [-0.38, 0, -0.08],
+          lLeg: [0.78, 0, 0],
+          rUpLeg: [-0.28, 0, 0.08],
+          rLeg: [0.68, 0, 0]
         },
         ball: { mode: 'dunkRim' }
       }),
       kf(0.84, {
         // 霸气蹲地缓冲怒吼
-        pos: [0, -0.18, 2.35],
+        pos: [0, -0.08, 2.30],
         rot: [0, 0, 0],
         j: {
           spine: [0.36, 0, 0],
           head: [-0.34, 0, 0],
-          rArm: [0.32, 0, 0.65],
-          rForeArm: [-0.75, 0, 0],
-          lArm: [0.32, 0, -0.65],
-          lForeArm: [-0.75, 0, 0],
-          lUpLeg: [-0.72, 0, -0.14],
-          lLeg: [1.28, 0, 0],
-          rUpLeg: [-0.72, 0, 0.14],
-          rLeg: [1.28, 0, 0]
+          rArm: [0.25, 0, 0.32],
+          rForeArm: [-0.88, 0, 0],
+          lArm: [0.25, 0, -0.32],
+          lForeArm: [-0.88, 0, 0],
+          lUpLeg: [-0.74, 0, -0.14],
+          lLeg: [1.30, 0, 0],
+          rUpLeg: [-0.74, 0, 0.14],
+          rLeg: [1.30, 0, 0]
         },
         ball: { mode: 'swishDrop', dropStart: 0.64 }
       }),
       kf(1.0, {
         pos: [0, 0, 0],
         j: { ...BASE_IDLE },
-        ball: { mode: 'none' }
+        ball: { mode: 'dribbleR' }
       })
     ];
   }
 
-  // 通用高质量假摔倒地生成器
+  // ===== 4. 零穿模地板级假摔倒地（全程严格位于 y >= +0.14 地板之上，绝不穿进地板！） =====
   function makeFlop() {
     return [
-      kf(0.0, { pos: [0, 0, 0], j: { ...BASE_IDLE }, ball: { mode: 'none' } }),
+      kf(0.0, { pos: [0, 0, 0], rot: [0, 0, 0], j: { ...BASE_IDLE }, ball: { mode: 'none' } }),
+      // 0.20：夸张受击仰头甩臂后踉跄（双脚离地微跃）
       kf(0.20, {
-        pos: [0, 0.08, -0.25],
-        rot: [-0.38, 0, 0],
+        pos: [0, 0.14, -0.28],
+        rot: [-0.46, 0, 0],
         j: {
-          spine: [-0.35, 0, 0],
-          head: [-0.55, 0, 0],
-          lArm: [-1.45, 0, -0.85],
-          lForeArm: [-0.25, 0, 0],
-          rArm: [-1.45, 0, 0.85],
-          rForeArm: [-0.25, 0, 0],
-          lUpLeg: [-0.55, 0, -0.12],
+          spine: [-0.36, 0, 0],
+          head: [-0.58, 0, 0],
+          lArm: [-1.55, 0, -0.35],
+          lForeArm: [-0.22, 0, 0],
+          rArm: [-1.55, 0, 0.35],
+          rForeArm: [-0.22, 0, 0],
+          lUpLeg: [-0.58, 0, -0.12],
           lLeg: [0.35, 0, 0],
-          rUpLeg: [-0.45, 0, 0.12],
-          rLeg: [0.3, 0, 0]
+          rUpLeg: [-0.42, 0, 0.12],
+          rLeg: [0.28, 0, 0]
         },
         ball: { mode: 'none' }
       }),
+      // 0.48：完全仰面平躺在地板**正上方**（pos.y = +0.16，后背紧贴地板绝不穿模！双腿高高翘起）
       kf(0.48, {
-        // 仰面飞倒在地，双腿翘起
-        pos: [0, -0.78, -0.85],
-        rot: [-1.48, 0.12, 0],
+        pos: [0, 0.16, -0.82],
+        rot: [-1.42, 0.12, 0],
         j: {
-          spine: [0.12, 0, 0],
-          head: [0.25, 0, 0],
-          lArm: [-0.5, 0, -1.25],
-          lForeArm: [-0.2, 0, 0],
-          rArm: [-0.5, 0, 1.25],
-          rForeArm: [-0.2, 0, 0],
-          lUpLeg: [-0.65, 0, -0.18],
-          lLeg: [0.45, 0, 0],
-          rUpLeg: [-0.82, 0, 0.18],
-          rLeg: [0.65, 0, 0]
+          spine: [0.22, 0, 0],
+          spine2: [0.18, 0, 0],
+          head: [0.32, 0, 0],
+          lArm: [-0.35, 0, -0.22],
+          lForeArm: [-0.22, 0, 0],
+          rArm: [-0.35, 0, 0.22],
+          rForeArm: [-0.22, 0, 0],
+          lUpLeg: [-0.55, 0, -0.16],
+          lLeg: [0.42, 0, 0],
+          rUpLeg: [-0.88, 0, 0.16],
+          rLeg: [0.68, 0, 0]
         },
         ball: { mode: 'none' }
       }),
+      // 0.76：坐在地板表面摊手抗议裁判（pos.y = +0.15，臀部与大腿贴地不穿模！）
       kf(0.76, {
-        // 坐起摊手抗议裁判
-        pos: [0, -0.62, -0.82],
-        rot: [-0.55, 0, 0],
+        pos: [0, 0.15, -0.78],
+        rot: [-1.12, 0, 0],
         j: {
-          spine: [0.48, 0, 0],
-          head: [-0.28, 0.25, 0],
-          lArm: [-1.05, 0.25, -0.78],
-          lForeArm: [-0.55, 0, 0],
-          rArm: [-1.05, -0.25, 0.78],
-          rForeArm: [-0.55, 0, 0],
-          lUpLeg: [-1.15, 0, -0.18],
-          lLeg: [0.95, 0, 0],
-          rUpLeg: [-1.05, 0, 0.18],
-          rLeg: [0.85, 0, 0]
+          spine: [0.78, 0, 0],
+          spine2: [0.35, 0, 0],
+          head: [-0.15, 0.28, 0],
+          lArm: [-0.85, 0.25, -0.25],
+          lForeArm: [-0.62, 0, 0],
+          rArm: [-0.85, -0.25, 0.25],
+          rForeArm: [-0.62, 0, 0],
+          lUpLeg: [-0.35, 0, -0.16],
+          lLeg: [0.48, 0, 0],
+          rUpLeg: [-0.45, 0, 0.16],
+          rLeg: [0.58, 0, 0]
         },
         ball: { mode: 'none' }
       }),
-      kf(1.0, { pos: [0, 0, 0], j: { ...BASE_IDLE }, ball: { mode: 'none' } })
+      kf(1.0, { pos: [0, 0, 0], rot: [0, 0, 0], j: { ...BASE_IDLE }, ball: { mode: 'dribbleR' } })
     ];
   }
 
-  // 全部 30 个动作的 60fps 骨骼关键帧映射表
+  // ===== 全部 30 套动作精确配置 =====
   const MOTIONS = {
     // ===== #30 库里 =====
     curry_logo3: makeJumpShot({ jumpH: 0.56, stepBackZ: -0.35 }),
@@ -1198,10 +1259,10 @@ html, body {
         j: {
           spine: [0.06, 0.08, 0],
           head: [0.08, -0.18, 0.16],
-          rArm: [-1.35, 0.45, 0.25],
-          rForeArm: [-1.85, 0, 0],
-          lArm: [0.15, 0, -0.45],
-          lForeArm: [-0.65, 0, 0]
+          rArm: [-1.45, 0.58, 0.66],
+          rForeArm: [-1.92, 0, 0],
+          lArm: [0.05, 0, -0.58],
+          lForeArm: [-0.68, 0, 0]
         },
         ball: { mode: 'lHand' }
       }),
@@ -1209,10 +1270,10 @@ html, body {
         j: {
           spine: [0.05, -0.06, 0],
           head: [0.12, 0.16, -0.14],
-          rArm: [-1.25, 0.42, 0.28],
-          rForeArm: [-1.72, 0, 0],
-          lArm: [0.15, 0, -0.45],
-          lForeArm: [-0.65, 0, 0]
+          rArm: [-1.38, 0.52, 0.66],
+          rForeArm: [-1.78, 0, 0],
+          lArm: [0.05, 0, -0.58],
+          lForeArm: [-0.68, 0, 0]
         },
         ball: { mode: 'lHand' }
       }),
@@ -1220,42 +1281,26 @@ html, body {
         j: {
           spine: [0.04, 0, 0],
           head: [-0.08, 0, 0.1],
-          rArm: [0.12, 0, 0.48],
-          rForeArm: [-0.38, 0, 0],
-          lArm: [0.12, 0, -0.48],
+          rArm: [-0.15, 0, 0.62],
+          rForeArm: [-0.45, 0, 0],
+          lArm: [-0.12, 0, -0.58],
           lForeArm: [-0.55, 0, 0]
         },
         ball: { mode: 'lHand' }
       }),
-      kf(1.0, { j: { ...BASE_IDLE }, ball: { mode: 'rHand' } })
+      kf(1.0, { j: { ...BASE_IDLE }, ball: { mode: 'dribbleR' } })
     ],
     curry_nightnight: [
       kf(0.0, { rot: [0, 0, 0], j: { ...BASE_IDLE }, ball: { mode: 'none' } }),
       kf(0.28, {
-        // 双手合十贴右脸颊，歪头闭眼晚安！
-        pos: [0, -0.05, 0.15],
+        // 双手合十紧贴右脸颊，歪头闭眼晚安！
+        pos: [0, -0.04, 0.16],
         j: {
-          spine: [0.08, -0.1, 0.12],
+          spine: [0.08, -0.10, 0.10],
           head: [0.12, -0.12, 0.44],
-          rArm: [-1.45, 0.48, 0.15],
-          rForeArm: [-1.88, 0, 0],
-          lArm: [-1.52, -0.78, -0.12],
-          lForeArm: [-1.78, 0, 0],
-          lUpLeg: [-0.18, 0, -0.06],
-          lLeg: [0.34, 0, 0],
-          rUpLeg: [-0.18, 0, 0.06],
-          rLeg: [0.34, 0, 0]
-        },
-        ball: { mode: 'none' }
-      }),
-      kf(0.68, {
-        pos: [0, -0.07, 0.22],
-        j: {
-          spine: [0.1, -0.12, 0.16],
-          head: [0.15, -0.14, 0.50],
-          rArm: [-1.48, 0.50, 0.14],
-          rForeArm: [-1.92, 0, 0],
-          lArm: [-1.56, -0.82, -0.10],
+          rArm: [-1.48, 0.62, 0.68],
+          rForeArm: [-1.95, 0, 0],
+          lArm: [-1.52, -0.92, -0.68],
           lForeArm: [-1.82, 0, 0],
           lUpLeg: [-0.22, 0, -0.06],
           lLeg: [0.40, 0, 0],
@@ -1264,78 +1309,94 @@ html, body {
         },
         ball: { mode: 'none' }
       }),
-      kf(1.0, { j: { ...BASE_IDLE }, ball: { mode: 'none' } })
-    ],
-    curry_crossover: makeCrossover(1.05),
-    curry_stepback: makeJumpShot({ jumpH: 0.52, stepBackZ: -0.68, fadeTilt: 0.08 }),
-    curry_lookaway: makeJumpShot({ jumpH: 0.54, lookAway: true }),
-    curry_shimmy: [
-      kf(0.0, { j: { ...BASE_IDLE }, ball: { mode: 'none' } }),
-      kf(0.18, {
-        pos: [0, -0.08, 0],
+      kf(0.68, {
+        pos: [0, -0.06, 0.24],
         j: {
-          spine: [0.18, 0.28, -0.08],
-          spine2: [0.1, 0.32, 0],
-          head: [-0.08, -0.35, 0],
-          lArm: [-0.35, 0, -0.58],
-          lForeArm: [-0.95, 0, 0],
-          rArm: [0.22, 0, 0.52],
-          rForeArm: [-0.85, 0, 0],
-          lUpLeg: [-0.28, 0, -0.08],
-          lLeg: [0.54, 0, 0],
-          rUpLeg: [-0.28, 0, 0.08],
-          rLeg: [0.54, 0, 0]
+          spine: [0.10, -0.12, 0.14],
+          head: [0.15, -0.14, 0.50],
+          rArm: [-1.50, 0.66, 0.68],
+          rForeArm: [-1.98, 0, 0],
+          lArm: [-1.56, -0.96, -0.68],
+          lForeArm: [-1.86, 0, 0],
+          lUpLeg: [-0.26, 0, -0.06],
+          lLeg: [0.46, 0, 0],
+          rUpLeg: [-0.26, 0, 0.06],
+          rLeg: [0.46, 0, 0]
         },
         ball: { mode: 'none' }
       }),
-      kf(0.36, {
-        pos: [0, -0.04, 0],
+      kf(1.0, { j: { ...BASE_IDLE }, ball: { mode: 'dribbleR' } })
+    ],
+    curry_crossover: makeCrossover(1.05, false),
+    curry_stepback: makeJumpShot({ jumpH: 0.54, stepBackZ: -0.72, fadeTilt: 0.08 }),
+    curry_lookaway: makeJumpShot({ jumpH: 0.55, lookAway: true }),
+    curry_shimmy: [
+      kf(0.0, { j: { ...BASE_IDLE }, ball: { mode: 'none' } }),
+      kf(0.18, {
+        pos: [0, -0.06, 0],
         j: {
-          spine: [0.18, -0.28, 0.08],
-          spine2: [0.1, -0.32, 0],
-          head: [-0.08, 0.35, 0],
-          lArm: [0.22, 0, -0.52],
-          lForeArm: [-0.85, 0, 0],
-          rArm: [-0.35, 0, 0.58],
-          rForeArm: [-0.95, 0, 0],
-          lUpLeg: [-0.24, 0, -0.08],
-          lLeg: [0.46, 0, 0],
+          spine: [0.16, 0.28, -0.08],
+          spine2: [0.10, 0.34, 0],
+          head: [-0.08, -0.35, 0],
+          lArm: [-0.42, 0, -0.62],
+          lForeArm: [-0.95, 0, 0],
+          rArm: [0.18, 0, 0.60],
+          rForeArm: [-0.85, 0, 0],
+          lUpLeg: [-0.30, 0, -0.08],
+          lLeg: [0.56, 0, 0],
           rUpLeg: [-0.24, 0, 0.08],
           rLeg: [0.46, 0, 0]
         },
         ball: { mode: 'none' }
       }),
-      kf(0.54, {
-        pos: [0, -0.08, 0],
+      kf(0.36, {
+        pos: [0, -0.03, 0],
         j: {
-          spine: [0.18, 0.30, -0.08],
-          spine2: [0.1, 0.34, 0],
+          spine: [0.16, -0.28, 0.08],
+          spine2: [0.10, -0.34, 0],
+          head: [-0.08, 0.35, 0],
+          lArm: [0.18, 0, -0.60],
+          lForeArm: [-0.85, 0, 0],
+          rArm: [-0.42, 0, 0.62],
+          rForeArm: [-0.95, 0, 0],
+          lUpLeg: [-0.24, 0, -0.08],
+          lLeg: [0.46, 0, 0],
+          rUpLeg: [-0.30, 0, 0.08],
+          rLeg: [0.56, 0, 0]
+        },
+        ball: { mode: 'none' }
+      }),
+      kf(0.54, {
+        pos: [0, -0.06, 0],
+        j: {
+          spine: [0.16, 0.30, -0.08],
+          spine2: [0.10, 0.36, 0],
           head: [-0.08, -0.38, 0],
-          lArm: [-0.38, 0, -0.60],
+          lArm: [-0.44, 0, -0.62],
           lForeArm: [-0.98, 0, 0],
-          rArm: [0.24, 0, 0.52],
+          rArm: [0.20, 0, 0.60],
           rForeArm: [-0.85, 0, 0],
-          lUpLeg: [-0.28, 0, -0.08],
-          lLeg: [0.54, 0, 0],
-          rUpLeg: [-0.28, 0, 0.08],
-          rLeg: [0.54, 0, 0]
+          lUpLeg: [-0.30, 0, -0.08],
+          lLeg: [0.56, 0, 0],
+          rUpLeg: [-0.24, 0, 0.08],
+          rLeg: [0.46, 0, 0]
         },
         ball: { mode: 'none' }
       }),
       kf(0.72, {
-        pos: [0, -0.04, 0],
+        pos: [0, -0.03, 0],
         j: {
-          spine: [0.18, -0.30, 0.08],
-          spine2: [0.1, -0.34, 0],
+          spine: [0.16, -0.30, 0.08],
+          spine2: [0.10, -0.36, 0],
           head: [-0.08, 0.38, 0],
-          lArm: [0.24, 0, -0.52],
+          lArm: [0.20, 0, -0.60],
           lForeArm: [-0.85, 0, 0],
-          rArm: [-0.38, 0, 0.60],
+          rArm: [-0.44, 0, 0.62],
           rForeArm: [-0.98, 0, 0]
         },
         ball: { mode: 'none' }
       }),
-      kf(1.0, { j: { ...BASE_IDLE }, ball: { mode: 'none' } })
+      kf(1.0, { j: { ...BASE_IDLE }, ball: { mode: 'dribbleR' } })
     ],
     curry_floater: makeJumpShot({ jumpH: 0.62, floater: true }),
     curry_flop: makeFlop(),
@@ -1345,78 +1406,78 @@ html, body {
         j: {
           spine: [-0.05, 0, 0],
           head: [0.08, 0, 0],
-          lArm: [-1.18, -0.42, -0.22],
-          lForeArm: [-1.12, 0, 0],
-          rArm: [-1.22, 0.58, 0.25],
-          rForeArm: [-1.28, 0, 0]
+          lArm: [-1.18, -0.55, -0.62],
+          lForeArm: [-1.18, 0, 0],
+          rArm: [-1.22, 0.72, 0.64],
+          rForeArm: [-1.32, 0, 0]
         },
         ball: { mode: 'none' }
       }),
-      kf(0.45, {
+      kf(0.46, {
         j: {
           spine: [-0.06, 0, 0],
           head: [0.12, 0, 0],
-          lArm: [-1.22, -0.45, -0.20],
-          lForeArm: [-1.18, 0, 0],
-          rArm: [-1.26, 0.72, 0.18],
-          rForeArm: [-1.42, 0, 0]
+          lArm: [-1.22, -0.58, -0.62],
+          lForeArm: [-1.22, 0, 0],
+          rArm: [-1.28, 0.85, 0.64],
+          rForeArm: [-1.48, 0, 0]
         },
         ball: { mode: 'none' }
       }),
-      kf(0.62, {
+      kf(0.64, {
         j: {
           spine: [-0.06, 0, 0],
           head: [0.06, 0, 0],
-          lArm: [-1.22, -0.45, -0.20],
-          lForeArm: [-1.18, 0, 0],
-          rArm: [-1.22, 0.54, 0.28],
-          rForeArm: [-1.20, 0, 0]
+          lArm: [-1.22, -0.58, -0.62],
+          lForeArm: [-1.22, 0, 0],
+          rArm: [-1.22, 0.64, 0.64],
+          rForeArm: [-1.24, 0, 0]
         },
         ball: { mode: 'none' }
       }),
-      kf(0.76, {
+      kf(0.78, {
         j: {
           spine: [-0.08, 0, 0],
           head: [-0.04, 0, 0],
-          lArm: [-1.24, -0.46, -0.20],
-          lForeArm: [-1.18, 0, 0],
-          rArm: [-1.28, 0.74, 0.16],
-          rForeArm: [-1.44, 0, 0]
+          lArm: [-1.24, -0.58, -0.62],
+          lForeArm: [-1.22, 0, 0],
+          rArm: [-1.28, 0.86, 0.64],
+          rForeArm: [-1.48, 0, 0]
         },
         ball: { mode: 'none' }
       }),
-      kf(1.0, { j: { ...BASE_IDLE }, ball: { mode: 'none' } })
+      kf(1.0, { j: { ...BASE_IDLE }, ball: { mode: 'dribbleR' } })
     ],
 
     // ===== #35 杜兰特 =====
     kd_pullup: makeJumpShot({ jumpH: 0.56 }),
-    kd_crossover: makeCrossover(1.2),
-    kd_fadeaway: makeJumpShot({ jumpH: 0.50, stepBackZ: -0.32, fadeTilt: 0.26, oneLeg: true }),
+    kd_crossover: makeCrossover(1.18, false),
+    kd_fadeaway: makeJumpShot({ jumpH: 0.52, stepBackZ: -0.35, fadeTilt: 0.25, oneLeg: true }),
     kd_ft_shimmy: [
       kf(0.0, { j: { ...BASE_IDLE }, ball: { mode: 'twoHands' } }),
       kf(0.22, {
-        pos: [0, -0.06, 0],
+        pos: [0, -0.05, 0],
         j: {
           spine: [0.16, 0, 0],
-          rArm: [-0.72, 0, 0.22],
+          rArm: [-0.72, 0.20, 0.62],
           rForeArm: [-0.62, 0, 0],
-          lArm: [-0.72, 0, -0.22],
+          lArm: [-0.72, -0.20, -0.62],
           lForeArm: [-0.62, 0, 0],
-          lUpLeg: [-0.22, 0, -0.04],
-          lLeg: [0.44, 0, 0],
-          rUpLeg: [-0.22, 0, 0.04],
-          rLeg: [0.44, 0, 0]
+          lUpLeg: [-0.24, 0, -0.05],
+          lLeg: [0.46, 0, 0],
+          rUpLeg: [-0.24, 0, 0.05],
+          rLeg: [0.46, 0, 0]
         },
-        ball: { mode: 'dribbleFloor' }
+        ball: { mode: 'dribbleCrossFloor' }
       }),
       kf(0.42, {
         j: {
           spine: [0.06, 0.22, -0.06],
           head: [-0.04, -0.22, 0],
-          rArm: [-0.75, 0.15, 0.25],
-          rForeArm: [-1.05, 0, 0],
-          lArm: [-0.75, -0.15, -0.25],
-          lForeArm: [-1.05, 0, 0]
+          rArm: [-0.78, 0.24, 0.64],
+          rForeArm: [-1.12, 0, 0],
+          lArm: [-0.78, -0.38, -0.62],
+          lForeArm: [-1.12, 0, 0]
         },
         ball: { mode: 'twoHands' }
       }),
@@ -1424,25 +1485,25 @@ html, body {
         j: {
           spine: [0.06, -0.22, 0.06],
           head: [-0.04, 0.22, 0],
-          rArm: [-0.75, 0.15, 0.25],
-          rForeArm: [-1.05, 0, 0],
-          lArm: [-0.75, -0.15, -0.25],
-          lForeArm: [-1.05, 0, 0]
+          rArm: [-0.78, 0.24, 0.64],
+          rForeArm: [-1.12, 0, 0],
+          lArm: [-0.78, -0.38, -0.62],
+          lForeArm: [-1.12, 0, 0]
         },
         ball: { mode: 'twoHands' }
       }),
       kf(0.80, {
         pos: [0, 0.08, 0],
         j: {
-          spine: [-0.06, 0, 0],
-          head: [-0.22, 0, 0],
-          rArm: [-2.55, 0.08, 0.14],
-          rForeArm: [-0.15, 0, 0],
-          rHand: [0.6, 0, 0],
-          lArm: [-1.85, -0.12, -0.22],
-          lForeArm: [-0.4, 0, 0]
+          spine: [-0.06, -0.14, 0],
+          head: [-0.22, 0.14, 0],
+          rArm: [-2.58, 0.24, 0.64],
+          rForeArm: [-0.08, 0, 0],
+          rHand: [0.95, 0, 0],
+          lArm: [-1.05, -0.30, -0.52],
+          lForeArm: [-0.88, 0, 0]
         },
-        ball: { mode: 'arcToRim', arcStart: 0.76, arcEnd: 0.98, arcHeight: 1.4 }
+        ball: { mode: 'arcToRim', arcStart: 0.76, arcEnd: 0.98, arcHeight: 1.45 }
       }),
       kf(1.0, { j: { ...BASE_IDLE }, ball: { mode: 'swishDrop', dropStart: 0.95 } })
     ],
@@ -1453,65 +1514,64 @@ html, body {
       kf(0.30, {
         j: {
           spine: [0.04, 0.05, -0.05],
-          head: [0.08, -0.12, -0.18],
-          rArm: [-2.38, 0.35, 0.42],
+          head: [0.08, -0.12, -0.16],
+          rArm: [-2.42, 0.45, 0.68],
           rForeArm: [-2.12, 0, 0],
-          lArm: [0.12, 0, -0.45],
-          lForeArm: [-0.55, 0, 0]
+          lArm: [0.08, 0, -0.58],
+          lForeArm: [-0.58, 0, 0]
         },
         ball: { mode: 'lHand' }
       }),
       kf(0.50, {
         j: {
           spine: [0.04, 0.05, -0.06],
-          head: [0.12, -0.16, -0.22],
-          rArm: [-2.44, 0.42, 0.36],
+          head: [0.12, -0.16, -0.20],
+          rArm: [-2.48, 0.52, 0.68],
           rForeArm: [-2.22, 0, 0],
-          lArm: [0.12, 0, -0.45],
-          lForeArm: [-0.55, 0, 0]
+          lArm: [0.08, 0, -0.58],
+          lForeArm: [-0.58, 0, 0]
         },
         ball: { mode: 'lHand' }
       }),
       kf(0.70, {
         j: {
           spine: [0.04, 0.05, -0.05],
-          head: [0.08, -0.10, -0.16],
-          rArm: [-2.36, 0.32, 0.44],
+          head: [0.08, -0.10, -0.14],
+          rArm: [-2.40, 0.42, 0.68],
           rForeArm: [-2.08, 0, 0],
-          lArm: [0.12, 0, -0.45],
-          lForeArm: [-0.55, 0, 0]
+          lArm: [0.08, 0, -0.58],
+          lForeArm: [-0.58, 0, 0]
         },
         ball: { mode: 'lHand' }
       }),
-      kf(1.0, { j: { ...BASE_IDLE }, ball: { mode: 'rHand' } })
+      kf(1.0, { j: { ...BASE_IDLE }, ball: { mode: 'dribbleR' } })
     ],
     kd_reaper: [
       kf(0.0, { j: { ...BASE_IDLE }, ball: { mode: 'none' } }),
       kf(0.28, {
         j: {
-          spine: [0.12, -0.25, 0],
-          head: [-0.06, 0.25, 0],
-          rArm: [-1.42, 0.85, 0.15],
-          rForeArm: [-0.95, 0, 0],
-          lArm: [0.15, 0, -0.58],
+          spine: [0.12, -0.26, 0],
+          head: [-0.06, 0.26, 0],
+          rArm: [-1.42, 0.88, 0.58],
+          rForeArm: [-0.92, 0, 0],
+          lArm: [0.12, 0, -0.58],
           lForeArm: [-0.65, 0, 0]
         },
         ball: { mode: 'none' }
       }),
       kf(0.54, {
-        // 死神长臂横扫收割！
-        pos: [0, -0.06, 0.18],
+        pos: [0, -0.05, 0.18],
         j: {
           spine: [0.14, 0.38, 0],
-          head: [-0.1, -0.32, 0],
-          rArm: [-1.42, -0.78, 0.88],
-          rForeArm: [-0.18, 0, 0],
-          lArm: [0.22, 0, -0.68],
+          head: [-0.10, -0.32, 0],
+          rArm: [-1.42, -0.68, 0.25],
+          rForeArm: [-0.15, 0, 0],
+          lArm: [0.18, 0, -0.62],
           lForeArm: [-0.72, 0, 0],
-          lUpLeg: [-0.26, 0, -0.08],
-          lLeg: [0.50, 0, 0],
+          lUpLeg: [-0.32, 0, -0.08],
+          lLeg: [0.58, 0, 0],
           rUpLeg: [-0.26, 0, 0.08],
-          rLeg: [0.50, 0, 0]
+          rLeg: [0.48, 0, 0]
         },
         ball: { mode: 'none' }
       }),
@@ -1519,14 +1579,14 @@ html, body {
         j: {
           spine: [-0.06, 0, 0],
           head: [-0.12, 0, 0],
-          rArm: [-0.25, 0, 0.92],
-          rForeArm: [-0.45, 0, 0],
-          lArm: [-0.25, 0, -0.92],
-          lForeArm: [-0.45, 0, 0]
+          rArm: [-0.22, 0, 0.12],
+          rForeArm: [-0.42, 0, 0],
+          lArm: [-0.22, 0, -0.12],
+          lForeArm: [-0.42, 0, 0]
         },
         ball: { mode: 'none' }
       }),
-      kf(1.0, { j: { ...BASE_IDLE }, ball: { mode: 'none' } })
+      kf(1.0, { j: { ...BASE_IDLE }, ball: { mode: 'dribbleR' } })
     ],
     kd_flop: makeFlop(),
     kd_handsout: [
@@ -1535,10 +1595,10 @@ html, body {
         j: {
           spine: [0.12, 0, 0],
           head: [-0.08, 0.28, 0.12],
-          lArm: [-0.88, -0.35, -0.95],
-          lForeArm: [-0.45, 0, 0],
-          rArm: [-0.88, 0.35, 0.95],
-          rForeArm: [-0.45, 0, 0]
+          lArm: [-0.88, -0.25, -0.25],
+          lForeArm: [-0.48, 0, 0],
+          rArm: [-0.88, 0.25, 0.25],
+          rForeArm: [-0.48, 0, 0]
         },
         ball: { mode: 'none' }
       }),
@@ -1546,9 +1606,9 @@ html, body {
         j: {
           spine: [0.16, 0, 0],
           head: [-0.06, -0.32, -0.12],
-          lArm: [-0.98, -0.45, -1.08],
+          lArm: [-0.98, -0.32, -0.12],
           lForeArm: [-0.32, 0, 0],
-          rArm: [-0.98, 0.45, 1.08],
+          rArm: [-0.98, 0.32, 0.12],
           rForeArm: [-0.32, 0, 0]
         },
         ball: { mode: 'none' }
@@ -1556,39 +1616,37 @@ html, body {
       kf(0.78, {
         j: {
           spine: [0.12, 0, 0],
-          head: [-0.08, 0.2, 0.08],
-          lArm: [-0.82, -0.25, -0.88],
-          lForeArm: [-0.5, 0, 0],
-          rArm: [-0.82, 0.25, 0.88],
-          rForeArm: [-0.5, 0, 0]
+          head: [-0.08, 0.20, 0.08],
+          lArm: [-0.82, -0.20, -0.30],
+          lForeArm: [-0.52, 0, 0],
+          rArm: [-0.82, 0.20, 0.30],
+          rForeArm: [-0.52, 0, 0]
         },
         ball: { mode: 'none' }
       }),
-      kf(1.0, { j: { ...BASE_IDLE }, ball: { mode: 'none' } })
+      kf(1.0, { j: { ...BASE_IDLE }, ball: { mode: 'dribbleR' } })
     ],
 
     // ===== #23 詹姆斯 =====
     lbj_silencer: [
       kf(0.0, { j: { ...BASE_IDLE }, ball: { mode: 'none' } }),
       kf(0.18, {
-        // 拍胸口
         j: {
           spine: [0.06, 0, 0],
-          rArm: [-1.18, 0.65, 0.22],
-          rForeArm: [-1.62, 0, 0],
-          lArm: [0.12, 0, -0.52],
+          rArm: [-1.18, 0.72, 0.66],
+          rForeArm: [-1.68, 0, 0],
+          lArm: [0.10, 0, -0.58],
           lForeArm: [-0.45, 0, 0]
         },
         ball: { mode: 'none' }
       }),
       kf(0.38, {
-        // 霸王步右腿高抬重踏 + 双手下压！
-        pos: [0, 0.04, 0.16],
+        pos: [0, 0.04, 0.18],
         j: {
           spine: [0.16, 0, 0],
-          lArm: [-0.72, 0, -0.68],
+          lArm: [-0.72, 0, -0.38],
           lForeArm: [-0.45, 0, 0],
-          rArm: [-0.72, 0, 0.68],
+          rArm: [-0.72, 0, 0.38],
           rForeArm: [-0.45, 0, 0],
           rUpLeg: [-1.38, 0, 0.08],
           rLeg: [1.55, 0, 0],
@@ -1598,13 +1656,12 @@ html, body {
         ball: { mode: 'none' }
       }),
       kf(0.58, {
-        // 霸王步左腿高抬重踏 + 双手下压！
-        pos: [0, 0.04, 0.34],
+        pos: [0, 0.04, 0.36],
         j: {
           spine: [0.16, 0, 0],
-          lArm: [-0.72, 0, -0.68],
+          lArm: [-0.72, 0, -0.38],
           lForeArm: [-0.45, 0, 0],
-          rArm: [-0.72, 0, 0.68],
+          rArm: [-0.72, 0, 0.38],
           rForeArm: [-0.45, 0, 0],
           lUpLeg: [-1.38, 0, -0.08],
           lLeg: [1.55, 0, 0],
@@ -1614,14 +1671,13 @@ html, body {
         ball: { mode: 'none' }
       }),
       kf(0.78, {
-        // 双脚砸地半蹲怒吼！
-        pos: [0, -0.22, 0.42],
+        pos: [0, -0.14, 0.44],
         j: {
           spine: [0.22, 0, 0],
           head: [-0.32, 0, 0],
-          lArm: [0.22, 0, -0.82],
+          lArm: [0.22, 0, -0.25],
           lForeArm: [-0.45, 0, 0],
-          rArm: [0.22, 0, 0.82],
+          rArm: [0.22, 0, 0.25],
           rForeArm: [-0.45, 0, 0],
           lUpLeg: [-0.78, 0, -0.22],
           lLeg: [1.32, 0, 0],
@@ -1630,7 +1686,7 @@ html, body {
         },
         ball: { mode: 'none' }
       }),
-      kf(1.0, { pos: [0, 0, 0], j: { ...BASE_IDLE }, ball: { mode: 'none' } })
+      kf(1.0, { pos: [0, 0, 0], j: { ...BASE_IDLE }, ball: { mode: 'dribbleR' } })
     ],
     lbj_tomahawk: makeDunk(true),
     lbj_chalk: [
@@ -1638,56 +1694,54 @@ html, body {
         j: {
           spine: [0.16, 0, 0],
           head: [0.24, 0, 0],
-          lArm: [-0.88, -0.45, -0.16],
-          lForeArm: [-1.18, 0, 0],
-          rArm: [-0.88, 0.45, 0.16],
-          rForeArm: [-1.18, 0, 0]
+          lArm: [-0.88, -0.58, -0.64],
+          lForeArm: [-1.22, 0, 0],
+          rArm: [-0.88, 0.58, 0.64],
+          rForeArm: [-1.22, 0, 0]
         },
         ball: { mode: 'none' }
       }),
       kf(0.26, {
-        pos: [0, -0.10, 0],
+        pos: [0, -0.08, 0],
         j: {
           spine: [0.24, 0, 0],
           head: [0.14, 0, 0],
-          lArm: [-0.55, -0.25, -0.22],
+          lArm: [-0.55, -0.35, -0.60],
           lForeArm: [-0.95, 0, 0],
-          rArm: [-0.55, 0.25, 0.22],
+          rArm: [-0.55, 0.35, 0.60],
           rForeArm: [-0.95, 0, 0],
-          lUpLeg: [-0.32, 0, -0.08],
-          lLeg: [0.62, 0, 0],
-          rUpLeg: [-0.32, 0, 0.08],
-          rLeg: [0.62, 0, 0]
+          lUpLeg: [-0.34, 0, -0.08],
+          lLeg: [0.64, 0, 0],
+          rUpLeg: [-0.34, 0, 0.08],
+          rLeg: [0.64, 0, 0]
         },
         ball: { mode: 'none' }
       }),
       kf(0.46, {
-        // 双手猛然向天抛镁粉！
         pos: [0, 0.06, 0],
         j: {
           spine: [-0.22, 0, 0],
           head: [-0.58, 0, 0],
-          lArm: [-2.85, 0, -0.48],
+          lArm: [-2.85, 0, -0.18],
           lForeArm: [-0.12, 0, 0],
-          rArm: [-2.85, 0, 0.48],
+          rArm: [-2.85, 0, 0.18],
           rForeArm: [-0.12, 0, 0]
         },
         ball: { mode: 'none' }
       }),
       kf(0.74, {
-        // 君临天下张开双臂仰望镁粉雨！
         pos: [0, 0.02, 0],
         j: {
           spine: [-0.18, 0, 0],
           head: [-0.52, 0, 0],
-          lArm: [-1.45, 0, -1.42],
+          lArm: [-1.45, 0, 0.45],
           lForeArm: [-0.08, 0, 0],
-          rArm: [-1.45, 0, 1.42],
+          rArm: [-1.45, 0, -0.45],
           rForeArm: [-0.08, 0, 0]
         },
         ball: { mode: 'none' }
       }),
-      kf(1.0, { j: { ...BASE_IDLE }, ball: { mode: 'none' } })
+      kf(1.0, { j: { ...BASE_IDLE }, ball: { mode: 'dribbleR' } })
     ],
     lbj_crown: [
       kf(0.0, { j: { ...BASE_IDLE }, ball: { mode: 'none' } }),
@@ -1695,84 +1749,81 @@ html, body {
         j: {
           spine: [-0.05, 0, 0],
           head: [-0.06, 0, 0],
-          lArm: [-2.42, -0.35, -0.48],
+          lArm: [-2.42, -0.42, -0.62],
           lForeArm: [-1.52, 0, 0],
-          rArm: [-2.42, 0.35, 0.48],
+          rArm: [-2.42, 0.42, 0.62],
           rForeArm: [-1.52, 0, 0]
         },
         ball: { mode: 'none' }
       }),
       kf(0.54, {
-        // 双手将隐形皇冠稳稳戴在头顶！
         j: {
           spine: [-0.08, 0, 0],
           head: [-0.12, 0, 0],
-          lArm: [-2.18, -0.42, -0.58],
+          lArm: [-2.18, -0.52, -0.68],
           lForeArm: [-1.88, 0, 0],
-          rArm: [-2.18, 0.42, 0.58],
+          rArm: [-2.18, 0.52, 0.68],
           rForeArm: [-1.88, 0, 0]
         },
         ball: { mode: 'none' }
       }),
       kf(0.76, {
-        // 拍胸口宣示国王主权
         j: {
           spine: [-0.06, 0, 0],
           head: [-0.08, 0, 0],
-          rArm: [-1.18, 0.65, 0.22],
-          rForeArm: [-1.62, 0, 0],
-          lArm: [0.15, 0, -0.68],
+          rArm: [-1.18, 0.72, 0.66],
+          rForeArm: [-1.68, 0, 0],
+          lArm: [0.12, 0, -0.58],
           lForeArm: [-0.35, 0, 0]
         },
         ball: { mode: 'none' }
       }),
-      kf(1.0, { j: { ...BASE_IDLE }, ball: { mode: 'none' } })
+      kf(1.0, { j: { ...BASE_IDLE }, ball: { mode: 'dribbleR' } })
     ],
-    lbj_bully: makeCrossover(1.25),
-    lbj_fadeaway: makeJumpShot({ jumpH: 0.48, stepBackZ: -0.38, fadeTilt: 0.24, spinY: 0.45 }),
+    lbj_bully: makeCrossover(1.22, true),
+    lbj_fadeaway: makeJumpShot({ jumpH: 0.48, stepBackZ: -0.38, fadeTilt: 0.24, spinY: 0.42 }),
     lbj_block: [
       kf(0.0, {
-        pos: [0, -0.14, -0.35],
+        pos: [0, -0.06, -0.45],
         j: {
           spine: [0.38, 0, 0],
           head: [-0.25, 0, 0],
-          rArm: [-0.6, 0, 0.42],
+          rArm: [-0.62, 0, 0.58],
           rForeArm: [-0.95, 0, 0],
-          lArm: [0.42, 0, -0.42],
+          lArm: [0.42, 0, -0.58],
           lForeArm: [-0.85, 0, 0],
-          lUpLeg: [-0.62, 0, -0.06],
-          lLeg: [1.12, 0, 0],
-          rUpLeg: [-0.42, 0, 0.06],
-          rLeg: [0.78, 0, 0]
+          rUpLeg: [-0.86, 0, 0.06],
+          rLeg: [1.05, 0, 0],
+          lUpLeg: [0.44, 0, -0.06],
+          lLeg: [0.62, 0, 0]
         },
         ball: { mode: 'none' }
       }),
       kf(0.28, {
-        pos: [0, 0.35, 1.0],
+        pos: [0, 0.35, 0.95],
         j: {
           spine: [0.12, 0, 0],
           head: [-0.42, 0, 0],
-          rArm: [-2.1, 0, 0.25],
-          rForeArm: [-0.55, 0, 0],
-          lArm: [-1.8, 0, -0.25],
-          lForeArm: [-0.6, 0, 0],
-          lUpLeg: [-0.85, 0, -0.06],
-          lLeg: [1.18, 0, 0],
-          rUpLeg: [0.32, 0, 0.06],
+          rArm: [-2.12, 0.15, 0.58],
+          rForeArm: [-0.52, 0, 0],
+          lArm: [-1.82, -0.15, -0.58],
+          lForeArm: [-0.60, 0, 0],
+          lUpLeg: [-1.05, 0, -0.06],
+          lLeg: [1.28, 0, 0],
+          rUpLeg: [0.36, 0, 0.06],
           rLeg: [0.32, 0, 0]
         },
         ball: { mode: 'none' }
       }),
       kf(0.52, {
-        // 腾空极限钉板大帽！
-        pos: [0, 1.12, 2.25],
+        pos: [0, 1.10, 2.22],
         rot: [0.08, 0, 0],
         j: {
           spine: [-0.14, 0, 0],
           head: [-0.36, 0, 0],
-          rArm: [-2.96, 0.1, 0.14],
+          rArm: [-2.94, 0.16, 0.60],
           rForeArm: [-0.08, 0, 0],
-          lArm: [-2.68, -0.1, -0.18],
+          lArm: [-2.68, -0.16, -0.58],
           lForeArm: [-0.18, 0, 0],
           lUpLeg: [0.22, 0, -0.08],
           lLeg: [0.72, 0, 0],
@@ -1782,13 +1833,13 @@ html, body {
         ball: { mode: 'blockSwat' }
       }),
       kf(0.80, {
-        pos: [0, -0.20, 2.15],
+        pos: [0, -0.10, 2.12],
         j: {
           spine: [0.36, 0, 0],
           head: [-0.32, 0, 0],
-          lArm: [0.28, 0, -0.78],
+          lArm: [0.28, 0, -0.28],
           lForeArm: [-0.62, 0, 0],
-          rArm: [0.28, 0, 0.78],
+          rArm: [0.28, 0, 0.28],
           rForeArm: [-0.62, 0, 0],
           lUpLeg: [-0.75, 0, -0.16],
           lLeg: [1.32, 0, 0],
@@ -1797,7 +1848,7 @@ html, body {
         },
         ball: { mode: 'none' }
       }),
-      kf(1.0, { pos: [0, 0, 0], j: { ...BASE_IDLE }, ball: { mode: 'none' } })
+      kf(1.0, { pos: [0, 0, 0], j: { ...BASE_IDLE }, ball: { mode: 'dribbleR' } })
     ],
     lbj_flop: makeFlop(),
     lbj_calmdown: [
@@ -1805,9 +1856,9 @@ html, body {
       kf(0.24, {
         j: {
           spine: [0.06, 0, 0],
-          lArm: [-1.12, 0, -0.58],
+          lArm: [-1.12, 0, -0.45],
           lForeArm: [-0.88, 0, 0],
-          rArm: [-1.12, 0, 0.58],
+          rArm: [-1.12, 0, 0.45],
           rForeArm: [-0.88, 0, 0]
         },
         ball: { mode: 'none' }
@@ -1816,23 +1867,23 @@ html, body {
         pos: [0, -0.06, 0],
         j: {
           spine: [0.12, 0, 0],
-          lArm: [-0.52, 0, -0.68],
+          lArm: [-0.52, 0, -0.35],
           lForeArm: [-0.38, 0, 0],
-          rArm: [-0.52, 0, 0.68],
+          rArm: [-0.52, 0, 0.35],
           rForeArm: [-0.38, 0, 0],
-          lUpLeg: [-0.24, 0, -0.06],
-          lLeg: [0.46, 0, 0],
-          rUpLeg: [-0.24, 0, 0.06],
-          rLeg: [0.46, 0, 0]
+          lUpLeg: [-0.28, 0, -0.06],
+          lLeg: [0.54, 0, 0],
+          rUpLeg: [-0.28, 0, 0.06],
+          rLeg: [0.54, 0, 0]
         },
         ball: { mode: 'none' }
       }),
       kf(0.60, {
         j: {
           spine: [0.06, 0, 0],
-          lArm: [-1.12, 0, -0.58],
+          lArm: [-1.12, 0, -0.45],
           lForeArm: [-0.88, 0, 0],
-          rArm: [-1.12, 0, 0.58],
+          rArm: [-1.12, 0, 0.45],
           rForeArm: [-0.88, 0, 0]
         },
         ball: { mode: 'none' }
@@ -1841,20 +1892,20 @@ html, body {
         pos: [0, -0.08, 0],
         j: {
           spine: [0.14, 0, 0],
-          lArm: [-0.48, 0, -0.72],
+          lArm: [-0.48, 0, -0.32],
           lForeArm: [-0.32, 0, 0],
-          rArm: [-0.48, 0, 0.72],
+          rArm: [-0.48, 0, 0.32],
           rForeArm: [-0.32, 0, 0],
-          lUpLeg: [-0.28, 0, -0.08],
-          lLeg: [0.54, 0, 0],
-          rUpLeg: [-0.28, 0, 0.08],
-          rLeg: [0.54, 0, 0]
+          lUpLeg: [-0.32, 0, -0.08],
+          lLeg: [0.60, 0, 0],
+          rUpLeg: [-0.32, 0, 0.08],
+          rLeg: [0.60, 0, 0]
         },
         ball: { mode: 'none' }
       }),
-      kf(1.0, { j: { ...BASE_IDLE }, ball: { mode: 'none' } })
+      kf(1.0, { j: { ...BASE_IDLE }, ball: { mode: 'dribbleR' } })
     ],
-    lbj_deep3: makeJumpShot({ jumpH: 0.54, stepBackZ: -0.35, lookBall: true })
+    lbj_deep3: makeJumpShot({ jumpH: 0.55, stepBackZ: -0.35, lookBall: true })
   };
 
   global.NBA3D_BASE_IDLE = BASE_IDLE;
@@ -1870,8 +1921,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const IS_GH_PAGES = typeof location !== 'undefined' && /github\.io$/i.test(location.hostname);
-const GLB_CDN_VER = 'v2k73d3';
-const GLB_CACHE_NAME = 'nba2k27-3d-glb-v3';
+const GLB_CDN_VER = 'v2k73d4';
+const GLB_CACHE_NAME = 'nba2k27-3d-glb-v4';
 
 function getGlbCandidateUrls(relPath) {
   if (!IS_GH_PAGES) return [relPath, `models/${relPath}`];
@@ -2078,6 +2129,11 @@ class NBA3DGlbStage {
     keyLight.shadow.mapSize.set(512, 512);
     keyLight.shadow.bias = -0.0005;
     this.scene.add(keyLight);
+
+    // 柔和正面面部补光，还原五官立体层次不发黑
+    const faceFill = new THREE.DirectionalLight('#fff5e6', 0.85);
+    faceFill.position.set(0.6, 2.3, 3.8);
+    this.scene.add(faceFill);
 
     const rimLight = new THREE.DirectionalLight('#60a5fa', 1.45);
     rimLight.position.set(-3.5, 4.2, -3.5);
@@ -2555,19 +2611,21 @@ class NBA3DGlbStage {
     if (rig.bones.lHand) rig.bones.lHand.getWorldPosition(lHandPos);
 
     if (mode === 'rHand') {
-      this.ballMesh.position.copy(rHandPos).add(new THREE.Vector3(0, -0.06, 0.08));
+      this.ballMesh.position.copy(rHandPos).add(new THREE.Vector3(0, -0.04, 0.09));
     } else if (mode === 'lHand') {
-      this.ballMesh.position.copy(lHandPos).add(new THREE.Vector3(0, -0.06, 0.08));
+      this.ballMesh.position.copy(lHandPos).add(new THREE.Vector3(0, -0.04, 0.09));
     } else if (mode === 'twoHands') {
-      this.ballMesh.position.copy(rHandPos).add(lHandPos).multiplyScalar(0.5).add(new THREE.Vector3(0, 0.02, 0.1));
+      this.ballMesh.position.copy(rHandPos).add(lHandPos).multiplyScalar(0.5).add(new THREE.Vector3(0, 0.04, 0.10));
     } else if (mode === 'dribbleR' || mode === 'dribbleL') {
       const hand = mode === 'dribbleR' ? rHandPos : lHandPos;
-      const bounce = Math.abs(Math.sin(this.elapsed * 11));
-      this.ballMesh.position.set(hand.x, lerp(0.125, hand.y - 0.1, bounce), hand.z + 0.12);
-      this.ballMesh.rotation.x += 0.15;
-    } else if (mode === 'dribbleFloor') {
-      this.ballMesh.position.set(rig.group.position.x, 0.13, rig.group.position.z + 0.35);
-      this.ballMesh.rotation.x += 0.22;
+      // 与待机/运球手部拍球相位 1:1 严格锁相！手掌抬起时球贴掌心，手掌下压时球弹地！
+      const bounce = Math.abs(Math.sin(this.elapsed * 5.2));
+      const topY = Math.max(0.32, hand.y - 0.13);
+      this.ballMesh.position.set(hand.x, lerp(0.125, topY, bounce), hand.z + 0.05);
+      this.ballMesh.rotation.x += 0.14;
+    } else if (mode === 'dribbleFloor' || mode === 'dribbleCrossFloor') {
+      this.ballMesh.position.set(rig.group.position.x, 0.13, rig.group.position.z + 0.34);
+      this.ballMesh.rotation.x += 0.24;
     } else if (mode === 'arcToRim') {
       const t = clamp((u - (ballCfg.arcStart || 0.54)) / Math.max(0.05, (ballCfg.arcEnd || 0.84) - (ballCfg.arcStart || 0.54)), 0, 1);
       const start = rHandPos.clone();
@@ -2636,17 +2694,40 @@ class NBA3DGlbStage {
             if (this.callbacks.onMoveEnd) this.callbacks.onMoveEnd();
           }
         } else {
-          // 60fps 自然呼吸待机动画
+          // 60fps 真实手球锁相待机运球（右手大臂、小臂、手腕 + 膝盖随篮球弹跳节奏真实发力拍球！）
+          const dPhase = this.elapsed * 5.2;
+          const bounce = Math.abs(Math.sin(dPhase)); // 1=球回掌心，0=球触地板
+          const pump = 1 - bounce; // 0=抬手迎球，1=下压拍球
           const breath = Math.sin(this.elapsed * 2.1);
-          rig.group.position.lerp(new THREE.Vector3(0, 0, 0), 0.14);
-          rig.group.rotation.set(0, Math.sin(this.elapsed * 0.55) * 0.06, 0);
+
+          rig.group.position.lerp(new THREE.Vector3(0, -pump * 0.035, 0), 0.18);
+          rig.group.rotation.set(0, Math.sin(this.elapsed * 0.65) * 0.07, 0);
+
           for (const [k, eu] of Object.entries(this.baseIdle)) {
             const mod = [eu[0], eu[1], eu[2]];
-            if (k === 'spine') mod[0] += breath * 0.025;
-            if (k === 'head') mod[1] += Math.sin(this.elapsed * 0.9) * 0.06;
-            if (k === 'rArm') mod[0] += breath * 0.03;
-            if (k === 'lArm') mod[0] -= breath * 0.03;
-            this.applyWorldJointEuler(rig, k, mod, 0.14);
+            if (k === 'spine') {
+              mod[0] += pump * 0.06 + breath * 0.02;
+              mod[1] += (pump - 0.5) * 0.06;
+            } else if (k === 'head') {
+              mod[1] += Math.sin(this.elapsed * 0.9) * 0.07;
+            } else if (k === 'rArm') {
+              // 球回掌心时抬臂，拍球时手臂下压发力
+              mod[0] = lerp(-0.56, -0.22, pump);
+              mod[2] = 0.60;
+            } else if (k === 'rForeArm') {
+              // 屈肘迎球 -> 伸肘下拍！
+              mod[0] = lerp(-1.28, -0.42, pump);
+            } else if (k === 'rHand') {
+              // 手腕柔和吸球 -> 压腕发力下拍！
+              mod[0] = lerp(-0.38, 0.62, pump);
+            } else if (k === 'lArm') {
+              mod[0] += -pump * 0.08;
+            } else if (k === 'lUpLeg' || k === 'rUpLeg') {
+              mod[0] -= pump * 0.08;
+            } else if (k === 'lLeg' || k === 'rLeg') {
+              mod[0] += pump * 0.16;
+            }
+            this.applyWorldJointEuler(rig, k, mod, 0.30);
           }
           this.updateBasketball(rig, { mode: 'dribbleR' }, 0);
         }
