@@ -279,8 +279,12 @@ html, body {
   border-radius: 12px;
   border: 1px solid var(--border);
 }
+.sliders-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
 @media (max-width: 520px) {
   .sliders { grid-template-columns: 1fr; }
+  .sliders-3 { grid-template-columns: repeat(2, 1fr); }
 }
 .slider-item label {
   display: flex;
@@ -463,6 +467,64 @@ html, body {
   background: linear-gradient(90deg, var(--accent), var(--cyan));
   transition: width 0.12s linear;
 }
+.parts-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+@media (max-width: 560px) {
+  .parts-grid { grid-template-columns: repeat(2, 1fr); }
+}
+.part-card {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 9px 10px;
+  transition: opacity 0.15s ease, border-color 0.15s ease;
+}
+.part-card.off {
+  opacity: 0.48;
+  border-style: dashed;
+}
+.part-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.part-card-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+.part-toggle {
+  border: 1px solid rgba(45, 212, 191, 0.55);
+  background: rgba(45, 212, 191, 0.16);
+  color: #5eead4;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.part-card.off .part-toggle {
+  border-color: var(--border);
+  background: rgba(255,255,255,0.05);
+  color: var(--muted);
+}
+.part-card label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+.part-card input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
 .hidden { display: none !important; }
 
 </style>
@@ -495,6 +557,7 @@ html, body {
       <div class="stage-bar">
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
           <button id="btnPlay" class="btn btn-sm btn-cyan">⏸ 暂停轮播</button>
+          <button id="btnAutoDetect" class="btn btn-sm btn-primary">✨ 自动检索五官</button>
           <button id="btnToggleGuides" class="btn btn-sm">🎯 隐藏定位点</button>
           <button id="btnResetAnchors" class="btn btn-sm">↺ 重置对齐</button>
         </div>
@@ -513,48 +576,86 @@ html, body {
         <button id="btnExportPNG" class="btn">🖼 存单张</button>
       </div>
 
-      <div class="hint-box">
-        <b>操作指南：</b>上传任意人像后，拖动画面上的 6 个定位点（<b>左眼/右眼/鼻尖/嘴唇/左耳/右耳</b>）即可精准贴合妆容、穿孔与眼镜；点击「隐藏定位点」可查看纯净效果。导出时 <b>100% 锁死原图背景与比例</b>，零拉伸、零背景抖动！
+      <div class="hint-box" id="detectHint">
+        <b>操作指南：</b>上传照片后将<b>自动识别左眼、右眼、鼻尖、嘴唇 4 点五官</b>（并自动推算双耳位置）；如需精修可直接拖动定位点，并在右侧自由调整<b>每个部位的独立大小尺寸</b>。导出 GIF 严格锁死原图背景与比例！
       </div>
     </section>
 
-    <!-- 右侧：写实妆造、眼镜模块与部件微调 -->
+    <!-- 右侧：6大部位留存与尺寸 + 眼镜模块 + 10款妆造 -->
     <section class="card">
       <div class="section-header" style="margin-top:0;">
-        <div class="section-title">💄 妆容部件自由开关</div>
-      </div>
-      <div class="toggle-chips" id="makeupToggles">
-        <button class="chip on" data-key="eyes">👁 眼妆睫毛</button>
-        <button class="chip on" data-key="lips">💋 写实口红</button>
-        <button class="chip on" data-key="blush">🌸 腮红修容</button>
-        <button class="chip on" data-key="tone">🌓 暗黑/暖甜光影</button>
-        <button class="chip on" data-key="piercings">💎 鼻环/唇钉/眉钉</button>
-        <button class="chip on" data-key="earrings">✨ 双侧耳环</button>
-        <button class="chip on" data-key="glasses">🕶 眼镜配饰</button>
+        <div class="section-title">🎛 六大部位管理（可单独删减 · 可调尺寸）</div>
+        <div class="section-tools">
+          <button id="btnPartsAllOn" class="btn btn-sm">全留存</button>
+          <button id="btnResetSizes" class="btn btn-sm">↺ 重置尺寸</button>
+        </div>
       </div>
 
-      <div class="sliders">
+      <div class="parts-grid" id="partsGrid">
+        <div class="part-card" data-part="leftEye">
+          <div class="part-card-head">
+            <span class="part-card-title">👁 左眼</span>
+            <button class="part-toggle" data-part="leftEye">留存</button>
+          </div>
+          <label><span>尺寸</span><span class="part-scale-val" data-part="leftEye">100%</span></label>
+          <input class="part-scale" data-part="leftEye" type="range" min="50" max="165" value="100" />
+        </div>
+        <div class="part-card" data-part="rightEye">
+          <div class="part-card-head">
+            <span class="part-card-title">👁 右眼</span>
+            <button class="part-toggle" data-part="rightEye">留存</button>
+          </div>
+          <label><span>尺寸</span><span class="part-scale-val" data-part="rightEye">100%</span></label>
+          <input class="part-scale" data-part="rightEye" type="range" min="50" max="165" value="100" />
+        </div>
+        <div class="part-card" data-part="nose">
+          <div class="part-card-head">
+            <span class="part-card-title">👃 鼻子</span>
+            <button class="part-toggle" data-part="nose">留存</button>
+          </div>
+          <label><span>尺寸</span><span class="part-scale-val" data-part="nose">100%</span></label>
+          <input class="part-scale" data-part="nose" type="range" min="50" max="180" value="100" />
+        </div>
+        <div class="part-card" data-part="mouth">
+          <div class="part-card-head">
+            <span class="part-card-title">💋 嘴巴</span>
+            <button class="part-toggle" data-part="mouth">留存</button>
+          </div>
+          <label><span>尺寸</span><span class="part-scale-val" data-part="mouth">100%</span></label>
+          <input class="part-scale" data-part="mouth" type="range" min="50" max="165" value="100" />
+        </div>
+        <div class="part-card" data-part="leftEar">
+          <div class="part-card-head">
+            <span class="part-card-title">👂 左耳环</span>
+            <button class="part-toggle" data-part="leftEar">留存</button>
+          </div>
+          <label><span>尺寸</span><span class="part-scale-val" data-part="leftEar">100%</span></label>
+          <input class="part-scale" data-part="leftEar" type="range" min="50" max="185" value="100" />
+        </div>
+        <div class="part-card" data-part="rightEar">
+          <div class="part-card-head">
+            <span class="part-card-title">👂 右耳环</span>
+            <button class="part-toggle" data-part="rightEar">留存</button>
+          </div>
+          <label><span>尺寸</span><span class="part-scale-val" data-part="rightEar">100%</span></label>
+          <input class="part-scale" data-part="rightEar" type="range" min="50" max="185" value="100" />
+        </div>
+      </div>
+
+      <div class="sliders" style="grid-template-columns:1fr;">
         <div class="slider-item">
           <label><span>整体妆感浓淡</span><span id="valMakeupInt">100%</span></label>
           <input id="makeupIntensity" type="range" min="45" max="140" value="100" />
-        </div>
-        <div class="slider-item">
-          <label><span>双耳耳环显示</span><span id="valEarMode">双耳</span></label>
-          <div style="display:flex;gap:6px;margin-top:2px;">
-            <button class="btn btn-sm ear-mode-btn" data-ear="both">双耳</button>
-            <button class="btn btn-sm ear-mode-btn" data-ear="left">仅左</button>
-            <button class="btn btn-sm ear-mode-btn" data-ear="right">仅右</button>
-          </div>
         </div>
       </div>
 
       <!-- 眼镜模块 -->
       <div class="section-header">
-        <div class="section-title">🕶 眼镜模块（自动随妆搭配 / 手动锁定款式）</div>
+        <div class="section-title">🕶 眼镜配饰（默认10款仅2款带镜，可随时切换）</div>
       </div>
       <div class="toggle-chips" id="glassesPicker">
-        <button class="chip on" data-glasses="auto">✨ 跟随妆造自动搭配</button>
-        <button class="chip" data-glasses="none">裸眼无镜</button>
+        <button class="chip on" data-glasses="auto">✨ 跟随妆造(2款)</button>
+        <button class="chip" data-glasses="none">全部无镜</button>
         <button class="chip" data-glasses="teacher_gold">👓 金丝教师镜</button>
         <button class="chip" data-glasses="teacher_black">🤓 黑框文艺镜</button>
         <button class="chip" data-glasses="aviator_dark">🕶 酷黑飞行员墨镜</button>
@@ -868,6 +969,428 @@ html, body {
 
 </script>
   <script>
+// 魔镜写实妆造工坊 · 4点五官自动检测引擎（左眼、右眼、鼻尖、嘴唇 + 自动推算双耳）
+// 采用双层架构：
+// 1. 优先尝试浏览器原生 FaceDetector API（若硬件支持）
+// 2. 100% 本地纯 JS 计算机视觉检测（YCbCr 肤色头脸轮廓 + 对称眼窝暗谷梯度搜寻 + 鼻梁高光/鼻孔暗谷 + 红唇色度/唇缝搜寻）
+//    零外部依赖、零网络延迟、微信与离线环境 <30ms 秒级定位！
+(function (global) {
+  'use strict';
+
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+  function detectFaceCV(imgOrCanvas) {
+    // Downscale to max 220px for blazing-fast (<25ms) & noise-free landmark detection
+    const natW = imgOrCanvas.naturalWidth || imgOrCanvas.width;
+    const natH = imgOrCanvas.naturalHeight || imgOrCanvas.height;
+    const maxDim = 220;
+    const sc = Math.min(1, maxDim / Math.max(natW, natH));
+    const W = Math.max(48, Math.round(natW * sc));
+    const H = Math.max(48, Math.round(natH * sc));
+
+    const off = document.createElement('canvas');
+    off.width = W;
+    off.height = H;
+    const g = off.getContext('2d', { willReadFrequently: true });
+    g.drawImage(imgOrCanvas, 0, 0, W, H);
+    const data = g.getImageData(0, 0, W, H).data;
+
+    // 1. Compute luminance Y, Cb, Cr, and adaptive 2-pass skin mask (excludes beige walls/clothes!)
+    const Y = new Float32Array(W * H);
+    const Cr = new Float32Array(W * H);
+    const Cb = new Float32Array(W * H);
+    const skin = new Uint8Array(W * H);
+    const skinWide = new Uint8Array(W * H);
+    let strictCount = 0;
+
+    for (let i = 0; i < W * H; i++) {
+      const o = i * 4;
+      const r = data[o], gg = data[o + 1], b = data[o + 2];
+      const yv = 0.299 * r + 0.587 * gg + 0.114 * b;
+      const cb = 128 - 0.168736 * r - 0.331264 * gg + 0.5 * b;
+      const cr = 128 + 0.5 * r - 0.418688 * gg - 0.081312 * b;
+      Y[i] = yv;
+      Cb[i] = cb;
+      Cr[i] = cr;
+      // Strict human skin tone (separates real faces from beige walls/sweaters/wood)
+      if (yv > 55 && cb >= 78 && cb <= 128 && cr >= 136 && cr <= 176 && (r - gg) >= 8 && (r - b) >= 16) {
+        skin[i] = 1;
+        strictCount++;
+      }
+      if (yv > 45 && cb >= 74 && cb <= 132 && cr >= 131 && cr <= 178 && r > b - 6) {
+        skinWide[i] = 1;
+      }
+    }
+    // Fallback to wide mask only for very cool/pale/low-saturation studio lighting
+    if (strictCount < W * H * 0.025) {
+      skin.set(skinWide);
+    }
+
+    // 2. Connected components on skin mask -> pick best central-upper face blob
+    const comp = new Int32Array(W * H);
+    const q = new Int32Array(W * H);
+    const dirs = [-1, 1, -W, W];
+    let bestId = 0, bestScore = -1, curId = 0;
+    let bestStats = null;
+
+    for (let y = Math.floor(H * 0.05); y < Math.floor(H * 0.88); y++) {
+      for (let x = Math.floor(W * 0.05); x < Math.floor(W * 0.95); x++) {
+        const st = y * W + x;
+        if (!skin[st] || comp[st]) continue;
+        curId++;
+        let h = 0, t = 0, area = 0, sumX = 0, sumY = 0;
+        let minX = W, maxX = 0, minY = H, maxY = 0;
+        comp[st] = curId; q[t++] = st;
+        while (h < t) {
+          const cur = q[h++];
+          const cx = cur % W, cy = (cur - cx) / W;
+          area++; sumX += cx; sumY += cy;
+          if (cx < minX) minX = cx; if (cx > maxX) maxX = cx;
+          if (cy < minY) minY = cy; if (cy > maxY) maxY = cy;
+          for (let d = 0; d < 4; d++) {
+            const nxt = cur + dirs[d];
+            if (nxt < 0 || nxt >= W * H || !skin[nxt] || comp[nxt]) continue;
+            if (Math.abs((nxt % W) - cx) > 1) continue;
+            comp[nxt] = curId; q[t++] = nxt;
+          }
+        }
+        if (area < W * H * 0.015) continue;
+        const meanX = sumX / area, meanY = sumY / area;
+        // Favor large blobs reasonably centered horizontally and in the upper-to-middle 70% vertically
+        const centerBias = 1.0 - Math.abs(meanX / W - 0.5) * 0.9 - Math.max(0, meanY / H - 0.62) * 1.4;
+        const score = area * Math.max(0.2, centerBias);
+        if (score > bestScore) {
+          bestScore = score;
+          bestId = curId;
+          bestStats = { minX, maxX, minY, maxY, meanX, meanY, area };
+        }
+      }
+    }
+
+    // Fallback default box if photo has no detectable skin region
+    let fx0 = W * 0.25, fx1 = W * 0.75, fy0 = H * 0.16, fy1 = H * 0.72;
+    if (bestStats) {
+      // Trim neck/shoulders/arms from the bottom of the skin blob by inspecting row-by-row skin width!
+      const rowWidths = new Int32Array(H);
+      const rowLeft = new Int32Array(H);
+      const rowRight = new Int32Array(H);
+      let peakW = 0, peakY = bestStats.minY;
+      for (let y = bestStats.minY; y <= bestStats.maxY; y++) {
+        let lx = W, rx = 0, cnt = 0;
+        for (let x = bestStats.minX; x <= bestStats.maxX; x++) {
+          if (comp[y * W + x] === bestId) {
+            if (x < lx) lx = x;
+            if (x > rx) rx = x;
+            cnt++;
+          }
+        }
+        const span = cnt > 0 ? (rx - lx + 1) : 0;
+        rowWidths[y] = span;
+        rowLeft[y] = lx;
+        rowRight[y] = rx;
+        // Face widest point (cheekbones) is in the upper 65% of the blob
+        if (y < bestStats.minY + (bestStats.maxY - bestStats.minY) * 0.68 && span > peakW) {
+          peakW = span;
+          peakY = y;
+        }
+      }
+
+      // Find robust face left/right edges around the widest cheek band
+      const bandTop = Math.max(bestStats.minY, peakY - Math.round(peakW * 0.35));
+      const bandBot = Math.min(bestStats.maxY, peakY + Math.round(peakW * 0.35));
+      let lSum = 0, rSum = 0, bCnt = 0;
+      for (let y = bandTop; y <= bandBot; y++) {
+        if (rowWidths[y] > peakW * 0.68) {
+          lSum += rowLeft[y]; rSum += rowRight[y]; bCnt++;
+        }
+      }
+      fx0 = bCnt ? (lSum / bCnt) : bestStats.minX;
+      fx1 = bCnt ? (rSum / bCnt) : bestStats.maxX;
+      const fw = Math.max(W * 0.18, fx1 - fx0);
+
+      // Estimate true forehead top and chin bottom (using natural human face height/width ratio ~1.22..1.32)
+      // Look downward from peakY for neck narrowing (chin pinch!)
+      let chinY = Math.min(bestStats.maxY, bestStats.minY + fw * 1.28);
+      for (let y = peakY + Math.round(fw * 0.35); y <= Math.min(bestStats.maxY, peakY + Math.round(fw * 0.95)); y++) {
+        if (rowWidths[y] < peakW * 0.56) {
+          chinY = y;
+          break;
+        }
+      }
+      fy0 = Math.max(0, Math.min(bestStats.minY, chinY - fw * 1.26));
+      fy1 = Math.max(fy0 + fw * 0.95, chinY);
+    }
+
+    const fw = fx1 - fx0;
+    const fh = fy1 - fy0;
+
+    // 3. Build local eye response map (dark pupil/iris + strong vertical eyelid gradient, inside face interior)
+    const eyeMap = new Float32Array(W * H);
+    const eyMin = Math.max(2, Math.floor(fy0 + fh * 0.24));
+    const eyMax = Math.min(H - 3, Math.floor(fy0 + fh * 0.56));
+    const exMin = Math.max(2, Math.floor(fx0 + fw * 0.10));
+    const exMax = Math.min(W - 3, Math.floor(fx1 - fw * 0.10));
+
+    // Local mean luminance inside face for adaptive darkness scoring
+    let faceYMean = 0, faceYCnt = 0;
+    for (let y = eyMin; y <= eyMax; y += 2) {
+      for (let x = exMin; x <= exMax; x += 2) {
+        faceYMean += Y[y * W + x];
+        faceYCnt++;
+      }
+    }
+    faceYMean = faceYCnt ? faceYMean / faceYCnt : 140;
+
+    const rEye = Math.max(2, Math.round(fw * 0.042));
+    for (let y = eyMin; y <= eyMax; y++) {
+      for (let x = exMin; x <= exMax; x++) {
+        // Real eyes MUST sit directly above bright face cheek skin (rejects dark bangs/hair & background!)
+        let cheekSkin = 0, cheekCnt = 0, cheekY = 0;
+        for (let dy = Math.max(2, Math.round(rEye * 1.4)); dy <= Math.round(rEye * 3.2); dy++) {
+          const yy = clamp(y + dy, 0, H - 1);
+          for (let dx = -rEye; dx <= rEye; dx++) {
+            const xx = clamp(x + dx, 0, W - 1);
+            const idx = yy * W + xx;
+            if (comp[idx] === bestId || skinWide[idx]) cheekSkin++;
+            cheekY += Y[idx];
+            cheekCnt++;
+          }
+        }
+        if (cheekSkin / cheekCnt < 0.65) continue;
+        cheekY /= cheekCnt;
+
+        // Small horizontal pupil/iris patch darkness
+        let patchY = 0, pCnt = 0;
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -rEye; dx <= rEye; dx++) {
+            const xx = clamp(x + dx, 0, W - 1), yy = clamp(y + dy, 0, H - 1);
+            patchY += Y[yy * W + xx];
+            pCnt++;
+          }
+        }
+        patchY /= pCnt;
+        // Also require local skin directly above eyelid/brow (rejects outer hairline border!)
+        let aboveSkin = 0, aboveCnt = 0;
+        const ay0 = clamp(y - Math.round(rEye * 2.0), 0, H - 1);
+        for (let dx = -rEye; dx <= rEye; dx++) {
+          const idx = ay0 * W + clamp(x + dx, 0, W - 1);
+          if (skinWide[idx]) aboveSkin++;
+          aboveCnt++;
+        }
+        const darkness = Math.max(0, faceYMean - patchY);
+        const valley = Math.max(0, cheekY - patchY);
+        const yPrior = 1.0 - Math.abs(((y - fy0) / fh) - 0.41) * 1.3;
+        const browGuard = aboveSkin / aboveCnt > 0.25 ? 1.0 : 0.45;
+        eyeMap[y * W + x] = (darkness * 0.45 + valley * 1.05) * Math.max(0.25, yPrior) * browGuard;
+      }
+    }
+
+    // Find top candidates on left & right halves of face, then pick the best horizontally-symmetric pair!
+    const midX = fx0 + fw * 0.50;
+    function topPeaks(xStart, xEnd) {
+      const cands = [];
+      const step = Math.max(1, Math.round(fw * 0.02));
+      for (let y = eyMin; y <= eyMax; y += step) {
+        for (let x = Math.floor(xStart); x <= Math.floor(xEnd); x += step) {
+          const v = eyeMap[y * W + x];
+          if (v > 10) cands.push({ x, y, v });
+        }
+      }
+      cands.sort((a, b) => b.v - a.v);
+      const picked = [];
+      const minSep = fw * 0.07;
+      for (let i = 0; i < cands.length && picked.length < 24; i++) {
+        const c = cands[i];
+        if (picked.every((p) => Math.hypot(p.x - c.x, p.y - c.y) > minSep)) picked.push(c);
+      }
+      return picked;
+    }
+
+    const leftPeaks = topPeaks(fx0 + fw * 0.12, midX - fw * 0.05);
+    const rightPeaks = topPeaks(midX + fw * 0.05, fx1 - fw * 0.12);
+
+    let leftEye = { x: fx0 + fw * 0.30, y: fy0 + fh * 0.40 };
+    let rightEye = { x: fx0 + fw * 0.70, y: fy0 + fh * 0.40 };
+    let bestPairScore = -1;
+
+    for (let i = 0; i < leftPeaks.length; i++) {
+      for (let j = 0; j < rightPeaks.length; j++) {
+        const L = leftPeaks[i], R = rightPeaks[j];
+        const dx = R.x - L.x;
+        const dy = Math.abs(R.y - L.y);
+        if (dx < fw * 0.28 || dx > fw * 0.58) continue;
+        if (dy > dx * 0.24) continue;
+        // Real eyes ALWAYS have a bright skin nose bridge directly between them!
+        const bx = Math.round((L.x + R.x) * 0.5);
+        const by = Math.round((L.y + R.y) * 0.5);
+        let bridgeSkin = 0, bridgeY = 0, bCnt = 0;
+        for (let oy = -2; oy <= 2; oy++) {
+          for (let ox = -2; ox <= 2; ox++) {
+            const bi = clamp(by + oy, 0, H - 1) * W + clamp(bx + ox, 0, W - 1);
+            if (skinWide[bi]) bridgeSkin++;
+            bridgeY += Y[bi];
+            bCnt++;
+          }
+        }
+        if (bridgeSkin / bCnt < 0.6) continue;
+        bridgeY /= bCnt;
+        const eyeAvgY = (Y[L.y * W + L.x] + Y[R.y * W + R.x]) * 0.5;
+        const bridgeContrast = bridgeY > eyeAvgY + 8 ? 1.25 : 0.75;
+
+        const widthPrior = 1.0 - Math.abs(dx / fw - 0.44) * 1.5;
+        const tiltPrior = 1.0 - (dy / dx) * 1.8;
+        const scPair = (L.v + R.v) * Math.max(0.2, widthPrior) * Math.max(0.2, tiltPrior) * bridgeContrast;
+        if (scPair > bestPairScore) {
+          bestPairScore = scPair;
+          leftEye = { x: L.x, y: L.y };
+          rightEye = { x: R.x, y: R.y };
+        }
+      }
+    }
+
+    const eyeDist = Math.max(12, Math.hypot(rightEye.x - leftEye.x, rightEye.y - leftEye.y));
+    const eyeMidX = (leftEye.x + rightEye.x) * 0.5;
+    const eyeMidY = (leftEye.y + rightEye.y) * 0.5;
+    const eyeAng = Math.atan2(rightEye.y - leftEye.y, rightEye.x - leftEye.x);
+    const perpX = -Math.sin(eyeAng), perpY = Math.cos(eyeAng);
+
+    // 4. Nose tip detection: search along nose axis (0.42..0.72 * eyeDist below eye midpoint)
+    // Look for bright nose-tip highlight sitting right above dark nostril shadows!
+    let nose = { x: eyeMidX + perpX * eyeDist * 0.55, y: eyeMidY + perpY * eyeDist * 0.55 };
+    let bestNoseScore = -1e9;
+    const noseSpanX = Math.max(3, Math.round(eyeDist * 0.22));
+    const nOffMin = Math.round(eyeDist * 0.36);
+    const nOffMax = Math.round(eyeDist * 0.72);
+    const nostOff = Math.max(2, Math.round(eyeDist * 0.11));
+
+    for (let t = nOffMin; t <= nOffMax; t++) {
+      for (let ox = -noseSpanX; ox <= noseSpanX; ox++) {
+        const cx = Math.round(eyeMidX + perpX * t + ox * Math.cos(eyeAng));
+        const cy = Math.round(eyeMidY + perpY * t + ox * Math.sin(eyeAng));
+        if (cx < 3 || cx >= W - 3 || cy < 3 || cy >= H - 4) continue;
+        const tipY = Y[cy * W + cx];
+        // Nostril dark spots sit slightly below & left/right of nose tip
+        const nLeft = Y[clamp(cy + Math.max(2, Math.round(nostOff * 0.55)), 0, H - 1) * W + clamp(cx - nostOff, 0, W - 1)];
+        const nRight = Y[clamp(cy + Math.max(2, Math.round(nostOff * 0.55)), 0, H - 1) * W + clamp(cx + nostOff, 0, W - 1)];
+        const nostrilContrast = (tipY - nLeft) + (tipY - nRight);
+        const prior = 1.0 - Math.abs(t / eyeDist - 0.54) * 1.4 - Math.abs(ox) / (noseSpanX + 1) * 0.45;
+        const scN = nostrilContrast * Math.max(0.25, prior);
+        if (scN > bestNoseScore) {
+          bestNoseScore = scN;
+          nose = { x: cx, y: cy };
+        }
+      }
+    }
+
+    // 5. Mouth center detection: search below nose (0.34..0.72 * eyeDist below nose tip)
+    // Combine lip redness (Cr - Cb) + horizontal lip-parting dark shadow gradient!
+    let mouth = { x: nose.x + perpX * eyeDist * 0.48, y: nose.y + perpY * eyeDist * 0.48 };
+    let bestMouthScore = -1e9;
+    const mOffMin = Math.round(eyeDist * 0.28);
+    const mOffMax = Math.round(eyeDist * 0.74);
+    const mSpanX = Math.max(3, Math.round(eyeDist * 0.20));
+    const lipHalfW = Math.max(3, Math.round(eyeDist * 0.26));
+    const lipHalfH = Math.max(2, Math.round(eyeDist * 0.10));
+
+    for (let t = mOffMin; t <= mOffMax; t++) {
+      for (let ox = -mSpanX; ox <= mSpanX; ox++) {
+        const cx = Math.round(nose.x + perpX * t + ox * Math.cos(eyeAng));
+        const cy = Math.round(nose.y + perpY * t + ox * Math.sin(eyeAng));
+        if (cx < lipHalfW + 1 || cx >= W - lipHalfW - 1 || cy < lipHalfH + 2 || cy >= H - lipHalfH - 2) continue;
+
+        let lipRed = 0, skinRed = 0, seamDark = 0, cnt = 0;
+        for (let dx = -lipHalfW; dx <= lipHalfW; dx += 2) {
+          const p = cy * W + (cx + dx);
+          const pAbove = (cy - lipHalfH - 1) * W + (cx + dx);
+          const pBelow = (cy + lipHalfH + 1) * W + (cx + dx);
+          lipRed += (Cr[p] - Cb[p]);
+          skinRed += ((Cr[pAbove] - Cb[pAbove]) + (Cr[pBelow] - Cb[pBelow])) * 0.5;
+          seamDark += ((Y[pAbove] + Y[pBelow]) * 0.5 - Y[p]);
+          cnt++;
+        }
+        const redDelta = (lipRed - skinRed) / cnt;
+        const darkDelta = seamDark / cnt;
+        const prior = 1.0 - Math.abs(t / eyeDist - 0.48) * 1.1 - Math.abs(ox) / (mSpanX + 1) * 0.55;
+        const scM = (Math.max(0, redDelta) * 2.2 + Math.max(0, darkDelta) * 0.9) * Math.max(0.25, prior);
+        if (scM > bestMouthScore) {
+          bestMouthScore = scM;
+          mouth = { x: cx, y: cy };
+        }
+      }
+    }
+
+    // 6. Auto-estimate left & right earlobes neatly from the 4 detected points
+    const cosA = Math.cos(eyeAng), sinA = Math.sin(eyeAng);
+    const leftEar = {
+      x: clamp((leftEye.x - cosA * eyeDist * 0.52 + perpX * eyeDist * 0.48) / W, 0.04, 0.96),
+      y: clamp((leftEye.y - sinA * eyeDist * 0.52 + perpY * eyeDist * 0.48) / H, 0.08, 0.92)
+    };
+    const rightEar = {
+      x: clamp((rightEye.x + cosA * eyeDist * 0.52 + perpX * eyeDist * 0.48) / W, 0.04, 0.96),
+      y: clamp((rightEye.y + sinA * eyeDist * 0.52 + perpY * eyeDist * 0.48) / H, 0.08, 0.92)
+    };
+
+    return {
+      source: 'cv_offline',
+      leftEye:  { x: clamp(leftEye.x / W, 0.05, 0.95),  y: clamp(leftEye.y / H, 0.05, 0.95) },
+      rightEye: { x: clamp(rightEye.x / W, 0.05, 0.95), y: clamp(rightEye.y / H, 0.05, 0.95) },
+      nose:     { x: clamp(nose.x / W, 0.05, 0.95),     y: clamp(nose.y / H, 0.05, 0.95) },
+      mouth:    { x: clamp(mouth.x / W, 0.05, 0.95),    y: clamp(mouth.y / H, 0.05, 0.95) },
+      leftEar,
+      rightEar
+    };
+  }
+
+  async function detectFourPoints(imgOrCanvas) {
+    // Tier 1: Native Browser FaceDetector API (Chromium hardware-accelerated, instant if enabled)
+    if (typeof global.FaceDetector === 'function') {
+      try {
+        const fd = new global.FaceDetector({ fastMode: false, maxDetectedFaces: 1 });
+        const faces = await fd.detect(imgOrCanvas);
+        if (faces && faces.length > 0 && faces[0].landmarks && faces[0].landmarks.length >= 2) {
+          const natW = imgOrCanvas.naturalWidth || imgOrCanvas.width;
+          const natH = imgOrCanvas.naturalHeight || imgOrCanvas.height;
+          const lms = faces[0].landmarks;
+          const eyes = lms.filter((l) => l.type === 'eye').map((l) => l.locations[0]).sort((a, b) => a.x - b.x);
+          const mouthLm = lms.find((l) => l.type === 'mouth');
+          const noseLm = lms.find((l) => l.type === 'nose');
+          if (eyes.length >= 2) {
+            const le = { x: eyes[0].x / natW, y: eyes[0].y / natH };
+            const re = { x: eyes[1].x / natW, y: eyes[1].y / natH };
+            const ed = Math.hypot((re.x - le.x) * natW, (re.y - le.y) * natH);
+            const ang = Math.atan2((re.y - le.y) * natH, (re.x - le.x) * natW);
+            const px = -Math.sin(ang), py = Math.cos(ang);
+            const ns = noseLm
+              ? { x: noseLm.locations[0].x / natW, y: noseLm.locations[0].y / natH }
+              : { x: (le.x + re.x) * 0.5 + (px * ed * 0.54) / natW, y: (le.y + re.y) * 0.5 + (py * ed * 0.54) / natH };
+            const mt = mouthLm
+              ? { x: mouthLm.locations[0].x / natW, y: mouthLm.locations[0].y / natH }
+              : { x: ns.x + (px * ed * 0.46) / natW, y: ns.y + (py * ed * 0.46) / natH };
+            const leftEar = {
+              x: clamp(le.x - (Math.cos(ang) * ed * 0.52 - px * ed * 0.48) / natW, 0.04, 0.96),
+              y: clamp(le.y - (Math.sin(ang) * ed * 0.52 - py * ed * 0.48) / natH, 0.08, 0.92)
+            };
+            const rightEar = {
+              x: clamp(re.x + (Math.cos(ang) * ed * 0.52 + px * ed * 0.48) / natW, 0.04, 0.96),
+              y: clamp(re.y + (Math.sin(ang) * ed * 0.52 + py * ed * 0.48) / natH, 0.08, 0.92)
+            };
+            return { source: 'native_face_detector', leftEye: le, rightEye: re, nose: ns, mouth: mt, leftEar, rightEar };
+          }
+        }
+      } catch (_) {
+        // Fallback smoothly to built-in CV detector
+      }
+    }
+
+    // Tier 2: Built-in 100% Offline Pure-JS CV 4-Point Detector
+    return detectFaceCV(imgOrCanvas);
+  }
+
+  global.MagicFaceDetector = { detectFourPoints, detectFaceCV };
+})(window);
+
+</script>
+  <script>
 // 魔镜真实妆造工坊 · 写实级皮肤纹理融合渲染引擎（无帽子，专注高对比度真实全妆 + 穿孔耳环 + 真实眼镜模块）
 // 核心写实技术：
 // 1. 离屏高斯羽化画布 (ctx.filter = blur) + multiply/soft-light/color 真实混色，100% 保留原图皮肤毛孔与光影纹理
@@ -1177,7 +1700,7 @@ html, body {
   }
 
   // ==================== 2. Feathered Powder Blush, Contour & Dewy Highlight ====================
-  function drawBlush(ctx, w, h, lx, ly, rx, ry, nx, ny, d, ang, b, intensity) {
+  function drawBlush(ctx, w, h, lx, ly, rx, ry, nx, ny, d, ang, b, intensity, showNose, noseScale) {
     const { c, g } = getFxBuffer(w, h);
     const a = Math.min(0.85, b.alpha * intensity);
     const blurPx = Math.max(4, Math.round(d * 0.13));
@@ -1198,7 +1721,10 @@ html, body {
     if (b.style === 'drunk') {
       dab(lx - d * 0.10, ly + d * 0.34, d * 0.34, d * 0.19, ang, b.color, a);
       dab(rx + d * 0.10, ry + d * 0.34, d * 0.34, d * 0.19, ang, b.color, a);
-      dab((lx + rx) * 0.5, (ly + ry) * 0.5 + d * 0.30, d * 0.34, d * 0.12, ang, b.color, a * 0.78);
+      if (showNose) {
+        const nd = d * (noseScale || 1);
+        dab((lx + rx) * 0.5, (ly + ry) * 0.5 + d * 0.30, nd * 0.34, nd * 0.12, ang, b.color, a * 0.78);
+      }
     } else if (b.style === 'opera') {
       dab(lx - d * 0.16, ly + d * 0.24, d * 0.32, d * 0.28, ang - 0.28, b.color, a);
       dab(rx + d * 0.16, ry + d * 0.24, d * 0.32, d * 0.28, ang + 0.28, b.color, a);
@@ -1213,12 +1739,13 @@ html, body {
       dab(rx + d * 0.16, ry + d * 0.34, d * 0.30, d * 0.18, ang + 0.2, b.color, a);
     }
 
-    // Subtle realistic nose bridge shadow contouring
-    if (b.noseContour > 0) {
+    // Subtle realistic nose bridge shadow contouring (controlled by Nose module!)
+    if (showNose && b.noseContour > 0) {
+      const nd = d * (noseScale || 1);
       const ncx = (lx + rx) * 0.5;
       const ncy = (ly + ry) * 0.5 + d * 0.24;
-      dab(ncx - d * 0.12, ncy, d * 0.055, d * 0.24, ang, '#3b2420', b.noseContour * intensity);
-      dab(ncx + d * 0.12, ncy, d * 0.055, d * 0.24, ang, '#3b2420', b.noseContour * intensity);
+      dab(ncx - nd * 0.12, ncy, nd * 0.055, nd * 0.24, ang, '#3b2420', b.noseContour * intensity);
+      dab(ncx + nd * 0.12, ncy, nd * 0.055, nd * 0.24, ang, '#3b2420', b.noseContour * intensity);
     }
     g.restore();
 
@@ -1234,7 +1761,10 @@ html, body {
       g.filter = `blur(${Math.max(3, Math.round(d * 0.09))}px)`;
       dab(lx - d * 0.16, ly + d * 0.26, d * 0.16, d * 0.07, ang - 0.18, '#fff2db', b.highlight * 0.65 * intensity);
       dab(rx + d * 0.16, ry + d * 0.26, d * 0.16, d * 0.07, ang + 0.18, '#fff2db', b.highlight * 0.65 * intensity);
-      dab(nx, ny - d * 0.04, d * 0.055, d * 0.08, ang, '#fff6e6', b.highlight * 0.55 * intensity);
+      if (showNose) {
+        const nd = d * (noseScale || 1);
+        dab(nx, ny - nd * 0.04, nd * 0.055, nd * 0.08, ang, '#fff6e6', b.highlight * 0.55 * intensity);
+      }
       g.restore();
 
       ctx.save();
@@ -1244,44 +1774,31 @@ html, body {
     }
   }
 
-  // ==================== 3. Photorealistic Powder Eyeshadow, Lashes & Eyebrows ====================
-  // Uses offscreen Gaussian blur + eyeball cutout mask so iris/sclera stay 100% untouched & natural!
-  function drawRealisticEyes(ctx, w, h, lx, ly, rx, ry, d, ang, e, intensity) {
+  // ==================== 3. Photorealistic Single-Side Eye (Independent Left / Right Control!) ====================
+  function drawSingleEye(ctx, w, h, ex, ey, d, ang, side, e, intensity) {
     const ew = d * 0.36;
     const eh = d * 0.135;
 
-    function renderEyeBuffer(drawFn, blurRadius, blendMode, alpha) {
+    function renderOne(drawFn, blurRadius, blendMode, alpha) {
       const { c, g } = getFxBuffer(w, h);
       g.save();
       if (blurRadius > 0) g.filter = `blur(${blurRadius}px)`;
-      [-1, 1].forEach((side) => {
-        const ex = side < 0 ? lx : rx;
-        const ey = side < 0 ? ly : ry;
-        g.save();
-        g.translate(ex, ey);
-        g.rotate(ang);
-        g.scale(side, 1);
-        drawFn(g, ew, eh);
-        g.restore();
-      });
+      g.translate(ex, ey);
+      g.rotate(ang);
+      g.scale(side, 1);
+      drawFn(g, ew, eh);
       g.restore();
 
-      // CRITICAL PHOTOREALISM: Punch out the real eyeball opening (iris + sclera) softly so eyes stay 100% crystal clear!
+      // Punch out the real eyeball opening (iris + sclera) softly so eyes stay 100% open & natural!
       g.save();
       g.globalCompositeOperation = 'destination-out';
       g.filter = `blur(${Math.max(1.5, d * 0.025).toFixed(1)}px)`;
-      [-1, 1].forEach((side) => {
-        const ex = side < 0 ? lx : rx;
-        const ey = side < 0 ? ly : ry;
-        g.save();
-        g.translate(ex, ey);
-        g.rotate(ang);
-        g.beginPath();
-        g.ellipse(0, 0, ew * 0.52, eh * 0.52, 0, 0, Math.PI * 2);
-        g.fillStyle = '#000';
-        g.fill();
-        g.restore();
-      });
+      g.translate(ex, ey);
+      g.rotate(ang);
+      g.beginPath();
+      g.ellipse(0, 0, ew * 0.52, eh * 0.52, 0, 0, Math.PI * 2);
+      g.fillStyle = '#000';
+      g.fill();
       g.restore();
 
       ctx.save();
@@ -1293,8 +1810,8 @@ html, body {
 
     const op = Math.min(0.95, (e.smoky || 0.6) * intensity);
 
-    // Layer A: Soft diffused outer eyeshadow blend (real powder falloff)
-    renderEyeBuffer((g, w0, h0) => {
+    // Layer A: Soft diffused outer eyeshadow blend
+    renderOne((g, w0, h0) => {
       g.fillStyle = e.crease || e.base;
       g.beginPath();
       g.ellipse(w0 * 0.14, -h0 * 0.72, w0 * (e.operaSweep ? 1.28 : 0.96), h0 * (e.operaSweep ? 1.65 : 1.22), -0.18, 0, Math.PI * 2);
@@ -1309,12 +1826,11 @@ html, body {
 
     // Layer B: Rich mid-lid pigment + outer-V smoky depth
     const isVivid = e.base === '#4eaee8' || e.base === '#2148e8' || e.base === '#c91426' || e.base === '#f07fa2';
-    renderEyeBuffer((g, w0, h0) => {
+    renderOne((g, w0, h0) => {
       g.fillStyle = e.base;
       g.beginPath();
       g.ellipse(w0 * 0.16, -h0 * 0.58, w0 * 0.78, h0 * 0.85, -0.12, 0, Math.PI * 2);
       g.fill();
-      // Deep outer corner V shadow
       g.fillStyle = e.deep || e.base;
       g.beginPath();
       g.ellipse(w0 * 0.56, -h0 * 0.34, w0 * 0.42, h0 * 0.58, -0.22, 0, Math.PI * 2);
@@ -1325,11 +1841,10 @@ html, body {
         g.ellipse(w0 * 0.22, h0 * 0.66, w0 * 0.62, h0 * 0.36, 0, 0, Math.PI * 2);
         g.fill();
       }
-    }, Math.max(2, Math.round(d * 0.045)), isVivid ? 'multiply' : 'multiply', op * 0.88);
+    }, Math.max(2, Math.round(d * 0.045)), 'multiply', op * 0.88);
 
-    // Extra translucent color-lift for vibrant blues/pinks/reds so they stay vivid over dark skin/lids without turning opaque!
     if (isVivid) {
-      renderEyeBuffer((g, w0, h0) => {
+      renderOne((g, w0, h0) => {
         g.fillStyle = e.base;
         g.beginPath();
         g.ellipse(w0 * 0.14, -h0 * 0.62, w0 * 0.72, h0 * 0.74, -0.12, 0, Math.PI * 2);
@@ -1337,9 +1852,9 @@ html, body {
       }, Math.max(2, Math.round(d * 0.045)), 'color', op * 0.68);
     }
 
-    // Layer C: Micro-shimmer lid center & aegyo-sal glow
+    // Layer C: Micro-shimmer & aegyo-sal glow
     if (e.shimmer || e.cutCrease || e.aegyo) {
-      renderEyeBuffer((g, w0, h0) => {
+      renderOne((g, w0, h0) => {
         if (e.shimmer || e.cutCrease) {
           g.fillStyle = e.shimmer || '#ffecc2';
           g.beginPath();
@@ -1358,82 +1873,69 @@ html, body {
       }, Math.max(1.5, Math.round(d * 0.025)), 'screen', 0.56 * intensity);
     }
 
-    // Layer D: Soft feathered tightline eyeliner + realistic curved lash wisps (drawn cleanly without cartoon bulk)
+    // Layer D: Soft feathered tightline eyeliner + realistic curved lash wisps
     const { c: lc, g: lg } = getFxBuffer(w, h);
-    [-1, 1].forEach((side) => {
-      const ex = side < 0 ? lx : rx;
-      const ey = side < 0 ? ly : ry;
-      lg.save();
-      lg.translate(ex, ey);
-      lg.rotate(ang);
-      lg.scale(side, 1);
+    lg.save();
+    lg.translate(ex, ey);
+    lg.rotate(ang);
+    lg.scale(side, 1);
 
-      // Soft smudged lash-root liner
-      lg.save();
-      lg.filter = `blur(${Math.max(0.8, d * 0.012).toFixed(1)}px)`;
-      lg.fillStyle = hexAlpha('#09070b', Math.min(0.95, 0.86 * intensity));
+    lg.save();
+    lg.filter = `blur(${Math.max(0.8, d * 0.012).toFixed(1)}px)`;
+    lg.fillStyle = hexAlpha('#09070b', Math.min(0.95, 0.86 * intensity));
+    lg.beginPath();
+    lg.moveTo(-ew * 0.58, -eh * 0.08);
+    lg.quadraticCurveTo(0, -eh * 0.72, ew * 0.56, -eh * 0.14);
+    lg.lineTo(ew * (0.60 + 0.42 * e.wing), -eh * (0.52 + 0.44 * e.wing));
+    lg.lineTo(ew * 0.54, eh * 0.02);
+    lg.quadraticCurveTo(0, -eh * 0.52, -ew * 0.58, -eh * 0.08);
+    lg.closePath();
+    lg.fill();
+    lg.restore();
+
+    const lashMul = e.lashes || 1.0;
+    lg.strokeStyle = hexAlpha('#0a080c', Math.min(0.85, 0.65 * lashMul * intensity));
+    lg.lineWidth = Math.max(0.8, d * 0.011);
+    lg.lineCap = 'round';
+    for (let t = -0.35; t <= 0.58; t += 0.13) {
+      const bx = ew * t;
+      const by = -eh * (0.58 - t * t * 0.95);
+      const len = eh * (0.36 + Math.max(0, t) * 0.62) * lashMul;
       lg.beginPath();
-      lg.moveTo(-ew * 0.58, -eh * 0.08);
-      lg.quadraticCurveTo(0, -eh * 0.72, ew * 0.56, -eh * 0.14);
-      lg.lineTo(ew * (0.60 + 0.42 * e.wing), -eh * (0.52 + 0.44 * e.wing));
-      lg.lineTo(ew * 0.54, eh * 0.02);
-      lg.quadraticCurveTo(0, -eh * 0.52, -ew * 0.58, -eh * 0.08);
-      lg.closePath();
-      lg.fill();
-      lg.restore();
+      lg.moveTo(bx, by);
+      lg.quadraticCurveTo(bx + ew * 0.06, by - len * 0.65, bx + ew * (0.10 + Math.max(0, t) * 0.16), by - len);
+      lg.stroke();
+    }
 
-      // Delicate individual upper eyelash wisps
-      const lashMul = e.lashes || 1.0;
-      lg.strokeStyle = hexAlpha('#0a080c', Math.min(0.85, 0.65 * lashMul * intensity));
-      lg.lineWidth = Math.max(0.8, d * 0.011);
-      lg.lineCap = 'round';
-      for (let t = -0.35; t <= 0.58; t += 0.13) {
-        const bx = ew * t;
-        const by = -eh * (0.58 - t * t * 0.95);
-        const len = eh * (0.36 + Math.max(0, t) * 0.62) * lashMul;
-        lg.beginPath();
-        lg.moveTo(bx, by);
-        lg.quadraticCurveTo(bx + ew * 0.06, by - len * 0.65, bx + ew * (0.10 + Math.max(0, t) * 0.16), by - len);
-        lg.stroke();
-      }
-
-      // Cyber white graphic liner
-      if (e.whiteGraphic) {
-        lg.strokeStyle = 'rgba(242,250,255,0.88)';
-        lg.lineWidth = Math.max(1.2, d * 0.018);
-        lg.beginPath();
-        lg.moveTo(-ew * 0.34, -eh * 1.12);
-        lg.quadraticCurveTo(ew * 0.18, -eh * 1.48, ew * 0.90, -eh * 1.02);
-        lg.stroke();
-      }
-      lg.restore();
-    });
+    if (e.whiteGraphic) {
+      lg.strokeStyle = 'rgba(242,250,255,0.88)';
+      lg.lineWidth = Math.max(1.2, d * 0.018);
+      lg.beginPath();
+      lg.moveTo(-ew * 0.34, -eh * 1.12);
+      lg.quadraticCurveTo(ew * 0.18, -eh * 1.48, ew * 0.90, -eh * 1.02);
+      lg.stroke();
+    }
+    lg.restore();
     ctx.save();
     ctx.drawImage(lc, 0, 0);
     ctx.restore();
 
-    // Layer E: Natural feathered eyebrow tint (blurred multiply — never sharp marker strokes!)
+    // Layer E: Natural feathered eyebrow tint
     if (e.brow && e.browAlpha > 0) {
       const { c: bc, g: bg } = getFxBuffer(w, h);
       bg.save();
       bg.filter = `blur(${Math.max(1.8, Math.round(d * 0.032))}px)`;
-      [-1, 1].forEach((side) => {
-        const ex = side < 0 ? lx : rx;
-        const ey = side < 0 ? ly : ry;
-        bg.save();
-        bg.translate(ex, ey);
-        bg.rotate(ang);
-        bg.scale(side, 1);
-        bg.strokeStyle = hexAlpha(e.brow, e.browAlpha * intensity);
-        bg.lineWidth = Math.max(3, d * 0.062);
-        bg.lineCap = 'round';
-        const arch = (e.browArch || 0) * eh * 3;
-        bg.beginPath();
-        bg.moveTo(-ew * 0.64, -eh * 2.05);
-        bg.quadraticCurveTo(ew * 0.14, -eh * 2.55 - arch, ew * 0.92, -eh * 1.98);
-        bg.stroke();
-        bg.restore();
-      });
+      bg.translate(ex, ey);
+      bg.rotate(ang);
+      bg.scale(side, 1);
+      bg.strokeStyle = hexAlpha(e.brow, e.browAlpha * intensity);
+      bg.lineWidth = Math.max(3, d * 0.062);
+      bg.lineCap = 'round';
+      const arch = (e.browArch || 0) * eh * 3;
+      bg.beginPath();
+      bg.moveTo(-ew * 0.64, -eh * 2.05);
+      bg.quadraticCurveTo(ew * 0.14, -eh * 2.55 - arch, ew * 0.92, -eh * 1.98);
+      bg.stroke();
       bg.restore();
 
       ctx.save();
@@ -1951,7 +2453,7 @@ html, body {
     ctx.closePath();
   }
 
-  // ==================== Master Render Function ====================
+  // ==================== Master Render Function (6 Clean Parts: LeftEye, RightEye, Nose, Mouth, LeftEar, RightEar) ====================
   function renderMakeup(ctx, w, h, look, anchors, toggles) {
     if (!look) return;
     const lx = anchors.leftEye.x * w, ly = anchors.leftEye.y * h;
@@ -1965,49 +2467,72 @@ html, body {
     const eyeAngle = Math.atan2(ry - ly, rx - lx);
     const intensity = toggles.intensity != null ? toggles.intensity : 1.0;
 
-    // 1. Face-only atmospheric tone/contrast grade (Gothic Dark vs Warm Sweet — background 100% locked!)
-    if (toggles.tone !== false && look.tone) {
+    // 6-part unified enable + scale configuration
+    const parts = toggles.parts || {};
+    const onLE = parts.leftEye ? parts.leftEye.on !== false : true;
+    const onRE = parts.rightEye ? parts.rightEye.on !== false : true;
+    const onNose = parts.nose ? parts.nose.on !== false : true;
+    const onMouth = parts.mouth ? parts.mouth.on !== false : true;
+    const onLEar = parts.leftEar ? parts.leftEar.on !== false : true;
+    const onREar = parts.rightEar ? parts.rightEar.on !== false : true;
+
+    const scLE = parts.leftEye ? (parts.leftEye.scale || 1.0) : 1.0;
+    const scRE = parts.rightEye ? (parts.rightEye.scale || 1.0) : 1.0;
+    const scNose = parts.nose ? (parts.nose.scale || 1.0) : 1.0;
+    const scMouth = parts.mouth ? (parts.mouth.scale || 1.0) : 1.0;
+    const scLEar = parts.leftEar ? (parts.leftEar.scale || 1.0) : 1.0;
+    const scREar = parts.rightEar ? (parts.rightEar.scale || 1.0) : 1.0;
+
+    // 1. Face-only atmospheric tone/contrast grade (background 100% locked!)
+    if ((onLE || onRE || onNose || onMouth) && look.tone) {
       drawFaceToneGrade(ctx, w, h, lx, ly, rx, ry, nx, ny, mx, my, eyeDist, eyeAngle, look.tone, intensity);
     }
 
-    // 2. Soft Gaussian-feathered Blush, Contour & Dewy Highlight
-    if (toggles.blush && look.blush) {
-      drawBlush(ctx, w, h, lx, ly, rx, ry, nx, ny, eyeDist, eyeAngle, look.blush, intensity);
+    // 2. Soft Gaussian-feathered Blush & Nose Contour
+    if ((onLE || onRE || onNose) && look.blush) {
+      drawBlush(ctx, w, h, lx, ly, rx, ry, nx, ny, eyeDist, eyeAngle, look.blush, intensity, onNose, scNose);
     }
 
-    // 3. Realistic Powder Eyeshadow, Lashes & Eyebrows (eyeball protected!)
-    if (toggles.eyes && look.eye) {
-      drawRealisticEyes(ctx, w, h, lx, ly, rx, ry, eyeDist, eyeAngle, look.eye, intensity);
+    // 3. Independent Left Eye & Right Eye Makeup (each individually toggleable & resizable!)
+    if (look.eye) {
+      if (onLE) drawSingleEye(ctx, w, h, lx, ly, eyeDist * scLE, eyeAngle, -1, look.eye, intensity);
+      if (onRE) drawSingleEye(ctx, w, h, rx, ry, eyeDist * scRE, eyeAngle, 1, look.eye, intensity);
     }
 
-    // 4. Face Extras (Huadian, Cyber Lines, Rhinestones, Beauty Mark)
-    if (toggles.blush && look.extra) {
-      drawFaceExtras(ctx, lx, ly, rx, ry, eyeDist, eyeAngle, look.extra, intensity);
+    // 4. Face Extras (Huadian / Cyber Lines / Rhinestones / Beauty Mark)
+    if ((onLE || onRE) && look.extra) {
+      const avgEyeSc = (onLE && onRE) ? (scLE + scRE) * 0.5 : (onLE ? scLE : scRE);
+      drawFaceExtras(ctx, lx, ly, rx, ry, eyeDist * avgEyeSc, eyeAngle, look.extra, intensity);
     }
 
-    // 5. Realistic Translucent Lipstick
-    if (toggles.lips && look.lip) {
-      drawRealisticLips(ctx, w, h, mx, my, eyeDist, eyeAngle, look.lip, intensity);
+    // 5. Realistic Translucent Lipstick (Mouth module!)
+    if (onMouth && look.lip) {
+      drawRealisticLips(ctx, w, h, mx, my, eyeDist * scMouth, eyeAngle, look.lip, intensity);
     }
 
-    // 6. Photorealistic Metallic Piercings
-    if (toggles.piercings && look.piercings && look.piercings.length) {
-      drawPiercings(ctx, lx, ly, rx, ry, nx, ny, mx, my, eyeDist, eyeAngle, look.piercings);
+    // 6. Photorealistic Metallic Piercings (routed cleanly to Nose / Mouth / RightEye modules!)
+    if (look.piercings && look.piercings.length) {
+      const noseList = look.piercings.filter((p) => p === 'septum' || p === 'nostril_stud' || p === 'diamond_stud' || p === 'nostril_hoop');
+      const mouthList = look.piercings.filter((p) => p === 'snakebites' || p === 'lip_ring' || p === 'labret_stud' || p === 'vertical_labret');
+      const browList = look.piercings.filter((p) => p === 'eyebrow_bar');
+      if (onNose && noseList.length) drawPiercings(ctx, lx, ly, rx, ry, nx, ny, mx, my, eyeDist * scNose, eyeAngle, noseList);
+      if (onMouth && mouthList.length) drawPiercings(ctx, lx, ly, rx, ry, nx, ny, mx, my, eyeDist * scMouth, eyeAngle, mouthList);
+      if (onRE && browList.length) drawPiercings(ctx, lx, ly, rx, ry, nx, ny, mx, my, eyeDist * scRE, eyeAngle, browList);
     }
 
-    // 7. Statement Earrings
-    if (toggles.earrings && look.earring) {
-      if (anchors.leftEar.show !== false) drawEarring(ctx, elx, ely, eyeDist, look.earring, -1);
-      if (anchors.rightEar.show !== false) drawEarring(ctx, erx, ery, eyeDist, look.earring, 1);
+    // 7. Independent Left Earring & Right Earring (each individually toggleable & resizable!)
+    if (look.earring) {
+      if (onLEar) drawEarring(ctx, elx, ely, eyeDist * scLEar, look.earring, -1);
+      if (onREar) drawEarring(ctx, erx, ery, eyeDist * scREar, look.earring, 1);
     }
 
-    // 8. Photorealistic Glasses Module (auto per-look OR user-selected override!)
-    if (toggles.glasses !== false) {
+    // 8. Photorealistic Glasses Module (follows average eye scale; hides if both eyes are deleted)
+    if (onLE && onRE) {
       const gId = toggles.glassesMode && toggles.glassesMode !== 'auto'
         ? toggles.glassesMode
         : (look.defaultGlasses || 'none');
       if (gId && gId !== 'none') {
-        drawGlasses(ctx, w, h, lx, ly, rx, ry, eyeDist, eyeAngle, gId);
+        drawGlasses(ctx, w, h, lx, ly, rx, ry, eyeDist * ((scLE + scRE) * 0.5), eyeAngle, gId);
       }
     }
   }
@@ -2027,6 +2552,7 @@ html, body {
 
   const { GLASSES, MAKEUPS, renderMakeup } = window.MagicRenderer;
   const { encodeGIF } = window.MagicGifEncoder;
+  const { detectFourPoints } = window.MagicFaceDetector;
 
   const canvas = document.getElementById('stageCanvas');
   const ctx = canvas.getContext('2d');
@@ -2047,15 +2573,16 @@ html, body {
     activeMakeupId: MAKEUPS[0].id,
     anchors: defaultAnchors(),
     toggles: {
-      eyes: true,
-      lips: true,
-      blush: true,
-      tone: true,
-      piercings: true,
-      earrings: true,
-      glasses: true,
       glassesMode: 'auto', // 'auto' | 'none' | glasses id
-      intensity: 1.0
+      intensity: 1.0,
+      parts: {
+        leftEye:  { on: true, scale: 1.0 },
+        rightEye: { on: true, scale: 1.0 },
+        nose:     { on: true, scale: 1.0 },
+        mouth:    { on: true, scale: 1.0 },
+        leftEar:  { on: true, scale: 1.0 },
+        rightEar: { on: true, scale: 1.0 }
+      }
     },
     dragging: null,
     timer: null,
@@ -2070,10 +2597,10 @@ html, body {
     return {
       leftEye:  { x: 0.415, y: 0.398, label: '左眼', color: '#38bdf8' },
       rightEye: { x: 0.585, y: 0.398, label: '右眼', color: '#38bdf8' },
-      nose:     { x: 0.500, y: 0.488, label: '鼻尖', color: '#fbbf24' },
-      mouth:    { x: 0.500, y: 0.552, label: '嘴唇', color: '#fb7185' },
-      leftEar:  { x: 0.338, y: 0.485, label: '左耳', color: '#a78bfa', show: true },
-      rightEar: { x: 0.662, y: 0.485, label: '右耳', color: '#a78bfa', show: true }
+      nose:     { x: 0.500, y: 0.488, label: '鼻子', color: '#fbbf24' },
+      mouth:    { x: 0.500, y: 0.552, label: '嘴巴', color: '#fb7185' },
+      leftEar:  { x: 0.338, y: 0.485, label: '左耳环', color: '#a78bfa' },
+      rightEar: { x: 0.662, y: 0.485, label: '右耳环', color: '#a78bfa' }
     };
   }
 
@@ -2150,8 +2677,9 @@ html, body {
   }
 
   function getPlaybackSequence() {
+    const bothEyesOn = state.toggles.parts.leftEye.on && state.toggles.parts.rightEye.on;
     return MAKEUPS.filter((m) => state.selectedMakeups.has(m.id)).map((m) => {
-      const gId = state.toggles.glasses
+      const gId = bothEyesOn
         ? (state.toggles.glassesMode !== 'auto' ? state.toggles.glassesMode : (m.defaultGlasses || 'none'))
         : 'none';
       const gTag = gId && gId !== 'none' ? ` + ${glassNameMap[gId] || ''}` : '';
@@ -2181,7 +2709,7 @@ html, body {
   function drawGuides(c, w, h) {
     c.save();
     Object.entries(state.anchors).forEach(([k, pt]) => {
-      if ((k === 'leftEar' || k === 'rightEar') && pt.show === false) return;
+      if (state.toggles.parts[k] && !state.toggles.parts[k].on) return;
       const px = pt.x * w, py = pt.y * h;
       c.fillStyle = pt.color;
       c.strokeStyle = '#ffffff';
@@ -2192,7 +2720,7 @@ html, body {
       c.stroke();
       c.font = 'bold 10px sans-serif';
       c.fillStyle = 'rgba(0,0,0,0.75)';
-      c.fillRect(px + 8, py - 8, 26, 14);
+      c.fillRect(px + 8, py - 8, 30, 14);
       c.fillStyle = '#fff';
       c.fillText(pt.label, px + 10, py + 3);
     });
@@ -2239,8 +2767,40 @@ html, body {
     }, state.delayMs);
   }
 
+  // ==================== Auto 4-Point Face Detection (Eyes, Nose, Mouth + Ears) ====================
+  async function runAutoFaceDetect(showToast) {
+    if (!state.img || !detectFourPoints) return;
+    const hint = document.getElementById('detectHint');
+    try {
+      const t0 = performance.now();
+      const det = await detectFourPoints(state.img);
+      const ms = Math.max(1, Math.round(performance.now() - t0));
+      state.anchors.leftEye.x = det.leftEye.x;
+      state.anchors.leftEye.y = det.leftEye.y;
+      state.anchors.rightEye.x = det.rightEye.x;
+      state.anchors.rightEye.y = det.rightEye.y;
+      state.anchors.nose.x = det.nose.x;
+      state.anchors.nose.y = det.nose.y;
+      state.anchors.mouth.x = det.mouth.x;
+      state.anchors.mouth.y = det.mouth.y;
+      state.anchors.leftEar.x = det.leftEar.x;
+      state.anchors.leftEar.y = det.leftEar.y;
+      state.anchors.rightEar.x = det.rightEar.x;
+      state.anchors.rightEar.y = det.rightEar.y;
+      clearFrameCache();
+      renderCurrent();
+      if (showToast && hint) {
+        hint.innerHTML = `<b>✨ 自动检测完成（${ms}ms）：</b>已自动定位<b>左眼、右眼、鼻尖、嘴唇</b> 4 点并推算双耳位置；如遇大侧脸可拖动圆点微调，并在右侧独立调节各部位尺寸！`;
+      }
+    } catch (_) {
+      state.anchors = defaultAnchors();
+      clearFrameCache();
+      renderCurrent();
+    }
+  }
+
   // ==================== Load Image ====================
-  function loadImageFromSrc(src) {
+  function loadImageFromSrc(src, autoDetect = true) {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
@@ -2253,7 +2813,11 @@ html, body {
       state.imgH = img.naturalHeight;
       state.anchors = defaultAnchors();
       clearFrameCache();
-      renderCurrent();
+      if (autoDetect) {
+        runAutoFaceDetect(true);
+      } else {
+        renderCurrent();
+      }
     };
     img.src = src;
   }
@@ -2274,7 +2838,7 @@ html, body {
     const p = getCanvasNormPos(evt);
     let bestKey = null, bestD = 0.085;
     Object.entries(state.anchors).forEach(([k, pt]) => {
-      if ((k === 'leftEar' || k === 'rightEar') && pt.show === false) return;
+      if (state.toggles.parts[k] && !state.toggles.parts[k].on) return;
       const d = Math.hypot(p.x - pt.x, p.y - pt.y);
       if (d < bestD) { bestD = d; bestKey = k; }
     });
@@ -2499,21 +3063,64 @@ html, body {
     renderCurrent();
   });
 
+  document.getElementById('btnAutoDetect').addEventListener('click', () => {
+    runAutoFaceDetect(true);
+  });
+
   document.getElementById('btnResetAnchors').addEventListener('click', () => {
     state.anchors = defaultAnchors();
     clearFrameCache();
     renderCurrent();
   });
 
-  // Makeup toggles
-  document.querySelectorAll('#makeupToggles .chip').forEach((chip) => {
-    chip.addEventListener('click', () => {
-      const k = chip.dataset.key;
-      state.toggles[k] = !state.toggles[k];
-      chip.classList.toggle('on', state.toggles[k]);
+  // 6-Part Unified Controls (LeftEye, RightEye, Nose, Mouth, LeftEar, RightEar)
+  function syncPartCards() {
+    Object.entries(state.toggles.parts).forEach(([part, cfg]) => {
+      const card = document.querySelector(`.part-card[data-part="${part}"]`);
+      const btn = document.querySelector(`.part-toggle[data-part="${part}"]`);
+      const inp = document.querySelector(`.part-scale[data-part="${part}"]`);
+      const val = document.querySelector(`.part-scale-val[data-part="${part}"]`);
+      if (card) card.classList.toggle('off', !cfg.on);
+      if (btn) btn.textContent = cfg.on ? '留存' : '已删';
+      if (inp) inp.value = Math.round(cfg.scale * 100);
+      if (val) val.textContent = Math.round(cfg.scale * 100) + '%';
+    });
+  }
+
+  document.querySelectorAll('.part-toggle').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const part = btn.dataset.part;
+      state.toggles.parts[part].on = !state.toggles.parts[part].on;
+      syncPartCards();
       clearFrameCache();
       renderCurrent();
     });
+  });
+
+  document.querySelectorAll('.part-scale').forEach((inp) => {
+    inp.addEventListener('input', (e) => {
+      const part = e.target.dataset.part;
+      const pct = parseInt(e.target.value, 10);
+      state.toggles.parts[part].scale = pct / 100;
+      const val = document.querySelector(`.part-scale-val[data-part="${part}"]`);
+      if (val) val.textContent = pct + '%';
+      clearFrameCache();
+      renderCurrent();
+    });
+  });
+
+  document.getElementById('btnPartsAllOn').addEventListener('click', () => {
+    Object.values(state.toggles.parts).forEach((cfg) => { cfg.on = true; });
+    syncPartCards();
+    clearFrameCache();
+    renderCurrent();
+  });
+
+  document.getElementById('btnResetSizes').addEventListener('click', () => {
+    Object.values(state.toggles.parts).forEach((cfg) => { cfg.scale = 1.0; });
+    syncPartCards();
+    clearFrameCache();
+    renderCurrent();
   });
 
   document.getElementById('makeupIntensity').addEventListener('input', (e) => {
@@ -2523,27 +3130,12 @@ html, body {
     renderCurrent();
   });
 
-  document.querySelectorAll('.ear-mode-btn').forEach((b) => {
-    b.addEventListener('click', () => {
-      const m = b.dataset.ear;
-      state.anchors.leftEar.show = m === 'both' || m === 'left';
-      state.anchors.rightEar.show = m === 'both' || m === 'right';
-      document.getElementById('valEarMode').textContent = m === 'both' ? '双耳' : (m === 'left' ? '仅左耳' : '仅右耳');
-      clearFrameCache();
-      renderCurrent();
-    });
-  });
-
   // Glasses picker
   document.querySelectorAll('#glassesPicker .chip').forEach((chip) => {
     chip.addEventListener('click', () => {
       document.querySelectorAll('#glassesPicker .chip').forEach((c) => c.classList.remove('on'));
       chip.classList.add('on');
       state.toggles.glassesMode = chip.dataset.glasses;
-      if (chip.dataset.glasses !== 'none' && !state.toggles.glasses) {
-        state.toggles.glasses = true;
-        document.querySelector('#makeupToggles .chip[data-key="glasses"]').classList.add('on');
-      }
       clearFrameCache();
       renderCurrent();
     });
